@@ -1078,6 +1078,17 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
       ".fvb-src{margin:14px 0 0;font-size:11px;color:hsl(var(--muted-foreground,0 0% 45%))}";
     document.head.appendChild(s);
   }
+  function fitSheet(ov, card) {
+    var vv = window.visualViewport, dark = document.documentElement.classList.contains("dark");
+    ov.style.boxSizing = "border-box"; ov.style.background = dark ? "rgba(0,0,0,.5)" : "rgba(24,32,28,.32)"; ov.style.webkitBackdropFilter = ov.style.backdropFilter = "blur(14px) saturate(1.1)";
+    var meta = document.querySelector('meta[name="theme-color"]'), made = false, prev = null;
+    if (!dark) { if (!meta) { meta = document.createElement("meta"); meta.name = "theme-color"; document.head.appendChild(meta); made = true; } prev = meta.getAttribute("content"); meta.setAttribute("content", "#b0b2ae"); }
+    function fit() { if (!vv) return; ov.style.paddingTop = vv.offsetTop + "px"; ov.style.paddingBottom = Math.max(0, window.innerHeight - vv.offsetTop - vv.height) + "px"; card.style.maxHeight = Math.max(240, vv.height - 32) + "px"; }
+    if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); fit(); }
+    var rm = ov.remove.bind(ov);
+    ov.remove = function () { if (vv) { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); } if (meta) { if (made) meta.remove(); else if (prev == null) meta.removeAttribute("content"); else meta.setAttribute("content", prev); } rm(); };
+    card.addEventListener("focusin", function (e) { var t = e.target; setTimeout(function () { try { t.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) {} }, 320); });
+  }
   function edit() {
     css();
     var p = prof(), st = { city: p.city || "", homeType: p.homeType || "", bedrooms: p.bedrooms == null ? "" : String(p.bedrooms), rent: p.rentOverride > 0 ? String(p.rentOverride) : "", make: p.carMake || "", carClass: p.carClass || "" };
@@ -1137,10 +1148,7 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
     };
     row.appendChild(cx); row.appendChild(sv); sh.appendChild(row);
     document.body.appendChild(ov);
-    var vv = window.visualViewport;
-    function fit() { if (!vv) return; ov.style.inset = "auto"; ov.style.left = "0"; ov.style.right = "0"; ov.style.top = vv.offsetTop + "px"; ov.style.height = vv.height + "px"; sh.style.maxHeight = Math.max(240, vv.height - 24) + "px"; }
-    if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); fit(); var rm0 = ov.remove.bind(ov); ov.remove = function () { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); rm0(); }; }
-    sh.addEventListener("focusin", function (e) { var t = e.target; setTimeout(function () { try { t.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) {} }, 320); });
+    fitSheet(ov, sh);
   }
 
   window.FavFIBench = { bench: bench, note: note, tags: tags, footer: footer, edit: edit, currentRent: currentRent, applyRent: applyRent, verdict: verdict, _rentEst: rentEst, _carEst: carEst, _findMetro: findMetro };
@@ -1370,13 +1378,21 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
     var ser = document.querySelector("h1"); if (ser) { var ff = getComputedStyle(ser).fontFamily; host.style.setProperty("--ff", ff); host.querySelectorAll(".ser").forEach(function (n) { n.style.fontFamily = ff; }); }
   }
 
+  function fitSheet(ov, card) {
+    var vv = window.visualViewport, dark = document.documentElement.classList.contains("dark");
+    ov.style.boxSizing = "border-box"; ov.style.background = dark ? "rgba(0,0,0,.5)" : "rgba(24,32,28,.32)"; ov.style.webkitBackdropFilter = ov.style.backdropFilter = "blur(14px) saturate(1.1)";
+    var meta = document.querySelector('meta[name="theme-color"]'), made = false, prev = null;
+    if (!dark) { if (!meta) { meta = document.createElement("meta"); meta.name = "theme-color"; document.head.appendChild(meta); made = true; } prev = meta.getAttribute("content"); meta.setAttribute("content", "#b0b2ae"); }
+    function fit() { if (!vv) return; ov.style.paddingTop = vv.offsetTop + "px"; ov.style.paddingBottom = Math.max(0, window.innerHeight - vv.offsetTop - vv.height) + "px"; card.style.maxHeight = Math.max(240, vv.height - 32) + "px"; }
+    if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); fit(); }
+    var rm = ov.remove.bind(ov);
+    ov.remove = function () { if (vv) { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); } if (meta) { if (made) meta.remove(); else if (prev == null) meta.removeAttribute("content"); else meta.setAttribute("content", prev); } rm(); };
+    card.addEventListener("focusin", function (e) { var t = e.target; setTimeout(function () { try { t.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) {} }, 320); });
+  }
   function sheet(inner) {
     var s = document.createElement("div"); s.className = "fv-sheet"; var c = document.createElement("div"); c.className = "fv-card fvhs"; c.style.maxHeight = "90vh"; c.style.overflow = "auto"; c.innerHTML = inner; s.appendChild(c);
     s.addEventListener("click", function (e) { if (e.target === s) s.remove(); }); document.body.appendChild(s);
-    var vv = window.visualViewport;
-    function fit() { if (!vv) return; s.style.inset = "auto"; s.style.left = "0"; s.style.right = "0"; s.style.top = vv.offsetTop + "px"; s.style.height = vv.height + "px"; c.style.maxHeight = Math.max(240, vv.height - 24) + "px"; }
-    if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); fit(); var rm = s.remove.bind(s); s.remove = function () { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); rm(); }; }
-    c.addEventListener("focusin", function (e) { var t = e.target; setTimeout(function () { try { t.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) {} }, 320); });
+    fitSheet(s, c);
     return s;
   }
   function edit() {
