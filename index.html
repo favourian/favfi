@@ -1254,7 +1254,9 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
   }
   function calc(g, d) {
     var p = prof(d), now = new Date(), price = +g.price || 0, dp = +g.dp || 0;
-    var down = price * dp / 100, close = price * (+g.closing || 0) / 100, goal = down + close, saved = +g.saved || 0;
+    var down = price * dp / 100, close = price * (+g.closing || 0) / 100, saved = +g.saved || 0;
+    var credits = (+g.sellerCredit || 0) + (+g.lenderCredit || 0), creditUsed = Math.min(credits, close), closeNet = close - creditUsed, aid = Math.max(0, +g.aid || 0);
+    var goal = Math.max(0, down + closeNet - aid);
     var dl = g.deadline ? new Date(g.deadline + "-01T12:00:00") : null;
     var months = dl ? Math.max(1, Math.ceil((dl - now) / 2629800000)) : null;
     var rem = Math.max(0, goal - saved);
@@ -1267,7 +1269,7 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
     var debtPay = cards.reduce(function (a, c) { return a + (+c.minimumPayment || 0); }, 0) + ex.filter(function (x) { return x.category === "Car" || x.category === "Student Loans"; }).reduce(function (a, x) { return a + (+x.amount || 0); }, 0);
     var hi = cards.filter(function (c) { return (+c.apr || 0) > 15 && (+c.balance || 0) > 0; });
     var expTotal = ex.reduce(function (a, x) { return a + (+x.amount || 0); }, 0);
-    return { price: price, dp: dp, down: down, close: close, goal: goal, saved: saved, pct: goal ? Math.min(100, saved / goal * 100) : 0, rem: rem, dl: dl, months: months, monthly: monthly, need: need, projM: projM, proj: projM != null ? addMonths(now, projM) : null, mo: mo, gross: gross, front: gross ? mo.total / gross : null, back: gross ? (mo.total + debtPay) / gross : null, hiCount: hi.length, hiBal: hi.reduce(function (a, c) { return a + (+c.balance || 0); }, 0), emergency: expTotal * 3 };
+    return { price: price, dp: dp, down: down, close: close, closeNet: closeNet, creditUsed: creditUsed, creditsOver: credits > close, aid: aid, goal: goal, saved: saved, pct: goal ? Math.min(100, saved / goal * 100) : 0, rem: rem, dl: dl, months: months, monthly: monthly, need: need, projM: projM, proj: projM != null ? addMonths(now, projM) : null, mo: mo, gross: gross, front: gross ? mo.total / gross : null, back: gross ? (mo.total + debtPay) / gross : null, hiCount: hi.length, hiBal: hi.reduce(function (a, c) { return a + (+c.balance || 0); }, 0), emergency: expTotal * 3 };
   }
   function status(c) {
     if (c.goal <= 0) return null;
@@ -1282,7 +1284,8 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
     var s = [];
     s.push({ id: "set", t: "Choose your price, date and down payment", auto: true, done: c.price > 0 && !!c.dl && c.dp > 0, d: "Done. You can change these any time." });
     s.push({ id: "debt", t: "Pay off high-interest debt", auto: true, by: due(9), done: c.hiCount === 0, d: c.hiCount ? usd(c.hiBal) + " left on " + c.hiCount + " card" + (c.hiCount > 1 ? "s" : "") + " over 15% APR. Lenders look at your debt, and the interest slows your saving." : "No cards over 15% APR. That helps your approval." });
-    s.push({ id: "cash", t: "Save your cash target", auto: true, by: base, done: c.rem <= 0, d: usd(c.saved) + " of " + usd(c.goal) + " (down payment plus about " + (+g.closing || 0) + "% closing costs)." });
+    s.push({ id: "cash", t: "Save your cash target", auto: true, by: base, done: c.rem <= 0, d: usd(c.saved) + " of " + usd(c.goal) + " (down payment plus about " + (+g.closing || 0) + "% closing costs" + (c.creditUsed + c.aid > 0 ? ", minus " + usd(c.creditUsed + c.aid) + " in credits and assistance" : "") + ")." });
+    s.push({ id: "aid", t: "Look into credits and first-time buyer help", by: due(6), d: "State housing agencies, many cities and some lenders offer down payment or closing-cost help, and sellers or builders sometimes give a credit. Rules and income limits vary, so ask every lender you talk to." });
     s.push({ id: "dti", t: "Keep debt payments under 36% of income", auto: true, by: due(6), done: c.back != null && c.back <= 0.36, d: c.back == null ? "Add your income in Setup so FavFI can check this." : "With this home, about " + Math.round(c.back * 100) + "% of your gross income would go to housing and debt payments. Lenders usually like 36% or less, and 43% is a common limit." });
     s.push({ id: "reserve", t: "Build a 3-month emergency fund", by: due(2), d: "About " + usd(c.emergency) + " based on your bills, kept separate from the down payment. Owning a home brings repairs." });
     s.push({ id: "credit", t: "Check your credit report and score", by: due(6), d: "A score around 740 or higher usually gets the best rates. Fix errors early, they take weeks to clear. Free reports are at annualcreditreport.com." });
@@ -1339,7 +1342,7 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
     if (delta) h += '<div class="fvh-sub mu" style="margin-top:8px">Target price ' + (delta > 0 ? "up " : "down ") + usd(Math.abs(delta)) + " since " + dLabel(new Date(hist[0].d)) + ".</div>";
     h += '<div class="fvh-big"><b class="ser">' + usd(c.saved) + '</b><span class="mu">of ' + usd(c.goal) + ' cash target · ' + Math.round(c.pct) + '%</span></div><div class="fvh-bar" role="progressbar" aria-valuenow="' + Math.round(c.pct) + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + c.pct + '%"></i></div>';
     if (s) h += '<div class="fvh-pill ' + s.k + '">' + esc(s.t) + '</div><p class="fvh-s mu">' + esc(s.s) + '</p>';
-    h += '<div class="fvh-tiles"><div class="fvh-t"><small>Down payment</small><b class="ser">' + usd(c.down) + '</b></div><div class="fvh-t"><small>Closing costs (est.)</small><b class="ser">' + usd(c.close) + '</b></div><div class="fvh-t"><small>Est. monthly payment</small><b class="ser">' + usd(c.mo.total) + '</b></div></div>';
+    h += '<div class="fvh-tiles"><div class="fvh-t"><small>Down payment</small><b class="ser">' + usd(c.down) + '</b></div><div class="fvh-t"><small>Closing costs (est.)</small><b class="ser">' + usd(c.closeNet) + '</b>' + (c.creditUsed > 0 ? '<small style="margin-top:2px">after ' + usd(c.creditUsed) + ' credit</small>' : "") + '</div><div class="fvh-t"><small>Est. monthly payment</small><b class="ser">' + usd(c.mo.total) + '</b></div></div>';
     h += '<div class="fvh-row"><button class="fvh-btn pri" data-a="add">Add to house fund</button><button class="fvh-btn" data-a="tog">Readiness steps · ' + done + ' of ' + st.length + (open ? " ▴" : " ▾") + '</button></div>';
     if (last) h += '<div class="fvh-sub mu" style="margin-top:10px">Last added ' + usd(last.a) + ' on ' + dLabel(new Date(last.d)) + '. <a href="#" data-a="undo" style="color:inherit;text-decoration:underline">Undo</a></div>';
     if (open) {
@@ -1350,11 +1353,12 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
       });
       h += '<h4>What different down payments mean</h4><table class="fvh-cmp"><thead><tr><th>Down</th><th>Cash needed</th><th>Monthly</th><th>Months to save</th></tr></thead><tbody>';
       DP.forEach(function (p) {
-        var m = mortgage(c.price, p, g), cash = c.price * p / 100 + c.close, mons = c.monthly > 0 ? Math.max(0, Math.ceil((cash - c.saved) / c.monthly)) : null;
+        var m = mortgage(c.price, p, g), cash = Math.max(0, c.price * p / 100 + c.closeNet - c.aid), mons = c.monthly > 0 ? Math.max(0, Math.ceil((cash - c.saved) / c.monthly)) : null;
         h += '<tr data-a="dp" data-p="' + p + '" class="' + (p === c.dp ? "on" : "") + '"><td>' + p + '%</td><td>' + usd(cash) + '</td><td>' + usd(m.total) + '</td><td>' + (mons == null ? "n/a" : mons) + '</td></tr>';
       });
       h += '</tbody></table><p class="fvh-note mu">Tap a row to aim for that percentage. Under 20% down usually adds mortgage insurance (about ' + usd(mortgage(c.price, Math.min(c.dp, 19), g).pmi) + ' a month here if you put less than 20% down). Monthly includes principal and interest at ' + (+g.rate || 0) + '%, taxes and home insurance at ' + (+g.ti || 0) + '% of the price a year, and that insurance.</p>';
       if (c.front != null) h += '<p class="fvh-note mu">Housing would be about ' + Math.round(c.front * 100) + '% of your gross monthly income. Many lenders like 28% or less.</p>';
+      if (c.creditsOver) h += '<p class="fvh-note mu">Your credits are more than your estimated closing costs. Lenders usually cap seller credits and only let them cover real closing costs, so I count only what the costs can absorb.</p>';
       h += '<p class="fvh-note mu">These are planning estimates, not a loan quote. Rates, taxes, insurance and closing costs vary. A lender or a HUD-approved housing counselor can confirm your real numbers.</p>';
     }
     return h + "</div>";
@@ -1398,13 +1402,17 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
   }
   function edit() {
     var g = load() || {}, d = data(), p = prof(d);
-    var v = { price: g.price || "", dp: g.dp || 20, deadline: g.deadline || "", saved: g.saved || "", monthly: (g.monthly === "" || g.monthly == null) ? "" : g.monthly, closing: g.closing != null ? g.closing : DEF.closing, rate: g.rate != null ? g.rate : DEF.rate, ti: g.ti != null ? g.ti : DEF.ti };
+    var v = { price: g.price || "", dp: g.dp || 20, deadline: g.deadline || "", saved: g.saved || "", monthly: (g.monthly === "" || g.monthly == null) ? "" : g.monthly, sc: g.sellerCredit || "", lc: g.lenderCredit || "", aid: g.aid || "", closing: g.closing != null ? g.closing : DEF.closing, rate: g.rate != null ? g.rate : DEF.rate, ti: g.ti != null ? g.ti : DEF.ti };
     var s = sheet('<h3 style="font:500 22px Georgia,serif;margin:0 0 4px">Your home goal</h3><p class="mu" style="margin:0;font-size:13px;color:hsl(var(--muted-foreground))">Stays on this device. You can change anything later.</p>' +
       '<label>Home price</label><input id="h-price" type="number" inputmode="decimal" min="0" placeholder="e.g. 515000" value="' + esc(v.price) + '">' +
       '<label>When do you want to buy?</label><div class="two2"><select id="h-mon"></select><select id="h-yr"></select></div>' +
       '<label>Down payment</label><div class="seg" id="h-dp"></div><input id="h-dpc" type="number" inputmode="decimal" min="0" max="100" step="0.5" placeholder="Or type your own %" style="margin-top:8px" value="' + (DP.indexOf(+v.dp) < 0 ? esc(v.dp) : "") + '"><div class="hint" id="h-dph"></div>' +
       '<label>Saved for this so far</label><input id="h-saved" type="number" inputmode="decimal" min="0" placeholder="0" value="' + esc(v.saved) + '">' +
       '<label>Monthly amount I can put toward it</label><input id="h-mo" type="number" inputmode="decimal" min="0" placeholder="' + (+p.savingsGoalMonthly ? "Your savings goal: " + usd(p.savingsGoalMonthly) : "e.g. 1500") + '" value="' + esc(v.monthly) + '"><div class="hint">Leave blank to use your monthly savings goal.</div>' +
+      '<details id="h-inc"' + ((v.sc || v.lc || v.aid) ? " open" : "") + '><summary>Incentives (seller credit, lender credit, first-time buyer help)</summary>' +
+      '<label>Seller credit toward closing ($)</label><input id="h-sc" type="number" inputmode="decimal" min="0" placeholder="0" value="' + esc(v.sc) + '"><div class="hint" id="h-sch">Money the seller agrees to pay toward your closing costs. Lenders cap this, often around 3% to 9% of the price depending on the loan and down payment.</div>' +
+      '<label>Lender credit or preferred-lender incentive ($)</label><input id="h-lc" type="number" inputmode="decimal" min="0" placeholder="0" value="' + esc(v.lc) + '"><div class="hint">Some sellers, builders or lenders give a credit if you use their preferred lender. Compare that lender\'s rate and fees with at least one other before you take it.</div>' +
+      '<label>First-time buyer assistance ($)</label><input id="h-aid" type="number" inputmode="decimal" min="0" placeholder="0" value="' + esc(v.aid) + '"><div class="hint">A grant or forgivable loan toward your down payment or closing costs, for example from a state housing agency. Check any repayment rules and income limits.</div></details>' +
       '<details><summary>Assumptions (closing costs, rate, taxes)</summary><div class="two"><div><label>Closing %</label><input id="h-cl" type="number" step="0.1" value="' + esc(v.closing) + '"></div><div><label>Rate %</label><input id="h-rt" type="number" step="0.05" value="' + esc(v.rate) + '"></div><div><label>Tax+ins %/yr</label><input id="h-ti" type="number" step="0.1" value="' + esc(v.ti) + '"></div></div><div class="hint">Defaults are typical, not a quote. Set the rate to match a lender estimate when you have one.</div></details>' +
       '<div class="acts"><button class="fvh-btn" id="h-x">Cancel</button><button class="fvh-btn pri" id="h-ok">Save</button></div>' + (g.price ? '<div style="text-align:center;margin-top:14px"><a href="#" id="h-del" style="font-size:12.5px;color:hsl(var(--muted-foreground))">Remove this goal</a></div>' : ""));
     var mon = s.querySelector("#h-mon"), yr = s.querySelector("#h-yr"), now0 = new Date(), dv = (v.deadline || "").split("-");
@@ -1418,13 +1426,15 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
       hint.textContent = pr ? dp + "% down is " + usd(pr * dp / 100) + (dp < 20 ? ", and under 20% usually adds mortgage insurance." : ". At 20% you skip mortgage insurance.") : "Most buyers put down between 3.5% and 20%.";
     }
     function drawSeg() { seg.innerHTML = ""; DP.concat([15]).sort(function (a, b) { return a - b; }).forEach(function (p) { var b = document.createElement("button"); b.type = "button"; b.textContent = p + "%"; if (cur() === p && !dpc.value) b.className = "on"; b.onclick = function () { v.dp = p; dpc.value = ""; drawSeg(); drawHint(); }; seg.appendChild(b); }); }
+    var scI = s.querySelector("#h-sc"), scH = s.querySelector("#h-sch");
+    scI.oninput = function () { var pr = parseFloat(s.querySelector("#h-price").value) || 0, v2 = parseFloat(scI.value) || 0; scH.textContent = pr && v2 ? usd(v2) + " is " + (v2 / pr * 100).toFixed(1) + "% of the price. Lenders cap this, often around 3% to 9% depending on the loan and down payment." : "Money the seller agrees to pay toward your closing costs. Lenders cap this, often around 3% to 9% of the price depending on the loan and down payment."; };
     dpc.oninput = function () { drawSeg(); drawHint(); }; s.querySelector("#h-price").oninput = drawHint; drawSeg(); drawHint();
     s.querySelector("#h-x").onclick = function () { s.remove(); };
     var del = s.querySelector("#h-del"); if (del) del.onclick = function (e) { e.preventDefault(); if (confirm("Remove your home goal?")) { s.remove(); save(null); } };
     s.querySelector("#h-ok").onclick = function () {
       var price = parseFloat(s.querySelector("#h-price").value), dp = cur();
       if (!(price > 0)) { s.querySelector("#h-price").focus(); return; }
-      var n = Object.assign({}, g, { price: price, dp: dp > 0 && dp <= 100 ? dp : 20, deadline: dateVal(), saved: parseFloat(s.querySelector("#h-saved").value) || 0, monthly: s.querySelector("#h-mo").value === "" ? "" : parseFloat(s.querySelector("#h-mo").value) || 0, closing: parseFloat(s.querySelector("#h-cl").value) || 0, rate: parseFloat(s.querySelector("#h-rt").value) || 0, ti: parseFloat(s.querySelector("#h-ti").value) || 0 });
+      var n = Object.assign({}, g, { price: price, dp: dp > 0 && dp <= 100 ? dp : 20, deadline: dateVal(), saved: parseFloat(s.querySelector("#h-saved").value) || 0, monthly: s.querySelector("#h-mo").value === "" ? "" : parseFloat(s.querySelector("#h-mo").value) || 0, sellerCredit: parseFloat(s.querySelector("#h-sc").value) || 0, lenderCredit: parseFloat(s.querySelector("#h-lc").value) || 0, aid: parseFloat(s.querySelector("#h-aid").value) || 0, closing: parseFloat(s.querySelector("#h-cl").value) || 0, rate: parseFloat(s.querySelector("#h-rt").value) || 0, ti: parseFloat(s.querySelector("#h-ti").value) || 0 });
       n.hist = (g.hist || []).slice(); if (!n.hist.length || n.hist[n.hist.length - 1].p !== price) n.hist.push({ d: new Date().toISOString(), p: price });
       s.remove(); fx("tap"); save(n);
     };
