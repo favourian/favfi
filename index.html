@@ -304,7 +304,7 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
       incomeType: p.incomeType || "consistent", city: p.city == null ? null : p.city, lifestyleType: p.lifestyleType || "moderate", goalLabel: p.goalLabel == null ? null : p.goalLabel,
       goalTargetMonths: p.goalTargetMonths == null ? null : p.goalTargetMonths,
       homeType: p.homeType == null ? null : p.homeType, bedrooms: p.bedrooms == null ? null : p.bedrooms, rentOverride: p.rentOverride == null ? null : p.rentOverride,
-      carMake: p.carMake == null ? null : p.carMake, carClass: p.carClass == null ? null : p.carClass,
+      carMake: p.carMake == null ? null : p.carMake, carClass: p.carClass == null ? null : p.carClass, homeGoal: p.homeGoal == null ? null : p.homeGoal,
       annualSalary: p.annualSalary, monthlyAdditionalIncome: p.monthlyAdditionalIncome,
       savingsGoalMonthly: p.savingsGoalMonthly, savingsGoalTarget: p.savingsGoalTarget,
       payoffAggressiveness: a, createdAt: p.createdAt, updatedAt: p.updatedAt
@@ -389,6 +389,7 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
       if (body.rentOverride !== undefined) upd.rentOverride = body.rentOverride === null ? null : Number(body.rentOverride);
       if (body.carMake !== undefined) upd.carMake = body.carMake === null ? null : String(body.carMake);
       if (body.carClass !== undefined) upd.carClass = body.carClass === null ? null : String(body.carClass);
+      if (body.homeGoal !== undefined) upd.homeGoal = body.homeGoal === null ? null : String(body.homeGoal);
       var res;
       if (ex) { Object.assign(ex, upd); res = ex; }
       else {
@@ -1216,74 +1217,212 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
 
 </script>
 <script>
-/* FavFI celebrations: a soft, brief moment when you finish something that matters.
-   Fires only for: a debt paid off, or every bill paid for the month. Respects Reduce Motion. */
+/* FavFI Home goal: price, date, down payment %, monthly pace, and a readiness checklist.
+   Stored in your profile on this device (field homeGoal). All numbers are planning estimates. */
 (function () {
   "use strict";
-  if (window.__fvDelight) return; window.__fvDelight = 1;
-  var reduce = false;
-  try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+  if (window.FavFIHome) return;
+  var DEF = { closing: 3, rate: 6.5, ti: 1.2 };
+  var DP = [3.5, 5, 10, 20];
+  function data() { try { return JSON.parse(window.FavFIData.exportJson()).data; } catch (e) { return null; } }
+  function prof(d) { return (d && d.profile && d.profile[0]) || {}; }
+  function load() { try { var p = prof(data()); return p.homeGoal ? JSON.parse(p.homeGoal) : null; } catch (e) { return null; } }
+  function usd(n) { n = Math.round(Number(n) || 0); return (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US"); }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function addMonths(d, n) { var x = new Date(d.getFullYear(), d.getMonth() + n, 1, 12); return x; }
+  function mLabel(d) { return d.toLocaleDateString(undefined, { month: "short", year: "numeric" }); }
+  function dLabel(d) { return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
+  function fx(n) { try { var f = window.FavFIFx; if (!f) return; if (n === "tap") { f.haptic(); f.chime("tap"); } else if (n === "big") { f.confetti(); f.chime("big"); } } catch (e) {} }
+
+  function mortgage(price, dp, g) {
+    var down = price * dp / 100, loan = Math.max(0, price - down), r = (+g.rate || 0) / 1200;
+    var pi = loan > 0 ? (r ? loan * r / (1 - Math.pow(1 + r, -360)) : loan / 360) : 0;
+    var tax = price * (+g.ti || 0) / 1200, pmi = dp < 20 ? loan * 0.0075 / 12 : 0;
+    return { down: down, pi: pi, tax: tax, pmi: pmi, total: pi + tax + pmi };
+  }
+  function calc(g, d) {
+    var p = prof(d), now = new Date(), price = +g.price || 0, dp = +g.dp || 0;
+    var down = price * dp / 100, close = price * (+g.closing || 0) / 100, goal = down + close, saved = +g.saved || 0;
+    var dl = g.deadline ? new Date(g.deadline + "-01T12:00:00") : null;
+    var months = dl ? Math.max(1, Math.ceil((dl - now) / 2629800000)) : null;
+    var rem = Math.max(0, goal - saved);
+    var monthly = (g.monthly === "" || g.monthly == null) ? (+p.savingsGoalMonthly || 0) : +g.monthly;
+    var need = months ? rem / months : 0;
+    var projM = monthly > 0 ? Math.ceil(rem / monthly) : null;
+    var mo = mortgage(price, dp, g);
+    var gross = (+p.annualSalary || 0) / 12 + (+p.monthlyAdditionalIncome || 0);
+    var cards = (d && d.creditCards) || [], ex = (d && d.expenses) || [];
+    var debtPay = cards.reduce(function (a, c) { return a + (+c.minimumPayment || 0); }, 0) + ex.filter(function (x) { return x.category === "Car" || x.category === "Student Loans"; }).reduce(function (a, x) { return a + (+x.amount || 0); }, 0);
+    var hi = cards.filter(function (c) { return (+c.apr || 0) > 15 && (+c.balance || 0) > 0; });
+    var expTotal = ex.reduce(function (a, x) { return a + (+x.amount || 0); }, 0);
+    return { price: price, dp: dp, down: down, close: close, goal: goal, saved: saved, pct: goal ? Math.min(100, saved / goal * 100) : 0, rem: rem, dl: dl, months: months, monthly: monthly, need: need, projM: projM, proj: projM != null ? addMonths(now, projM) : null, mo: mo, gross: gross, front: gross ? mo.total / gross : null, back: gross ? (mo.total + debtPay) / gross : null, hiCount: hi.length, hiBal: hi.reduce(function (a, c) { return a + (+c.balance || 0); }, 0), emergency: expTotal * 3 };
+  }
+  function status(c) {
+    if (c.goal <= 0) return null;
+    if (c.rem <= 0) return { k: "ok", t: "Cash goal reached", s: "You have the down payment and closing costs set aside." };
+    if (!c.months) return { k: "mid", t: "Add a target date", s: "A date lets FavFI work out your monthly amount." };
+    if (c.monthly >= c.need - 0.5) return { k: "ok", t: "On track", s: c.proj ? "At " + usd(c.monthly) + " a month you reach it around " + mLabel(c.proj) + "." : "" };
+    if (c.monthly <= 0) return { k: "warn", t: "Needs " + usd(c.need) + " a month", s: "Set how much you can put toward this each month." };
+    return { k: "warn", t: usd(c.need - c.monthly) + " a month short", s: "You need " + usd(c.need) + " a month for your date. At " + usd(c.monthly) + " you reach it around " + mLabel(c.proj) + "." };
+  }
+  function steps(g, c) {
+    var st = g.steps || {}, base = c.dl, due = function (n) { return base ? addMonths(base, -n) : null; };
+    var s = [];
+    s.push({ id: "set", t: "Choose your price, date and down payment", auto: true, done: c.price > 0 && !!c.dl && c.dp > 0, d: "Done. You can change these any time." });
+    s.push({ id: "debt", t: "Pay off high-interest debt", auto: true, by: due(9), done: c.hiCount === 0, d: c.hiCount ? usd(c.hiBal) + " left on " + c.hiCount + " card" + (c.hiCount > 1 ? "s" : "") + " over 15% APR. Lenders look at your debt, and the interest slows your saving." : "No cards over 15% APR. That helps your approval." });
+    s.push({ id: "cash", t: "Save your cash target", auto: true, by: base, done: c.rem <= 0, d: usd(c.saved) + " of " + usd(c.goal) + " (down payment plus about " + (+g.closing || 0) + "% closing costs)." });
+    s.push({ id: "dti", t: "Keep debt payments under 36% of income", auto: true, by: due(6), done: c.back != null && c.back <= 0.36, d: c.back == null ? "Add your income in Setup so FavFI can check this." : "With this home, about " + Math.round(c.back * 100) + "% of your gross income would go to housing and debt payments. Lenders usually like 36% or less, and 43% is a common limit." });
+    s.push({ id: "reserve", t: "Build a 3-month emergency fund", by: due(2), d: "About " + usd(c.emergency) + " based on your bills, kept separate from the down payment. Owning a home brings repairs." });
+    s.push({ id: "credit", t: "Check your credit report and score", by: due(6), d: "A score around 740 or higher usually gets the best rates. Fix errors early, they take weeks to clear. Free reports are at annualcreditreport.com." });
+    s.push({ id: "steady", t: "Keep income steady and avoid new debt", by: due(0), d: "Lenders usually want about 2 years of steady income history. Avoid big purchases, new loans or job changes until you close." });
+    s.push({ id: "pre", t: "Get pre-approved", by: due(3), d: "Pre-approval shows your real budget before you tour, and sellers take offers seriously." });
+    s.forEach(function (x) { if (!x.auto) x.done = !!st[x.id]; });
+    return s;
+  }
+
   var css = document.createElement("style");
   css.textContent =
-    ".fv-cele{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translate(-50%,-14px);z-index:2147482000;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 32px);padding:10px 18px 10px 12px;border-radius:9999px;background:hsl(var(--card,0 0% 100%));color:hsl(var(--foreground,0 0% 10%));border:1px solid hsl(var(--border,0 0% 88%));box-shadow:0 10px 30px rgba(40,50,40,.18);font:500 14px/1.3 system-ui,-apple-system,sans-serif;opacity:0;animation:fvcin .5s cubic-bezier(.2,.9,.3,1.2) forwards,fvcout .5s ease 3.6s forwards;pointer-events:none}" +
-    ".fv-cele i{display:inline-flex;width:28px;height:28px;border-radius:9999px;background:linear-gradient(135deg,#ffd36a,#ffb938);align-items:center;justify-content:center;flex:none}" +
-    ".fv-cele i svg{width:15px;height:15px}.fv-cele b{display:block;font-weight:600}.fv-cele span{display:block;font-size:12.5px;opacity:.7;font-weight:400}" +
-    "@keyframes fvcin{to{opacity:1;transform:translate(-50%,0)}}@keyframes fvcout{to{opacity:0;transform:translate(-50%,-10px)}}" +
-    ".fv-conf{position:fixed;inset:0;z-index:2147481000;pointer-events:none;overflow:hidden}" +
-    ".fv-conf s{position:absolute;top:-16px;display:block;animation:fvfall linear forwards;opacity:0}" +
-    "@keyframes fvfall{0%{opacity:0;transform:translate3d(0,0,0) rotate(0)}10%{opacity:1}100%{opacity:0;transform:translate3d(var(--dx),105vh,0) rotate(var(--r))}}";
+    "#fv-home{margin:0 0 24px}.fvh{background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:24px;padding:22px;box-shadow:0 1px 3px rgba(0,0,0,.04);color:hsl(var(--foreground))}" +
+    ".fvh *{box-sizing:border-box}.fvh h3{margin:0;font-size:22px;font-weight:500;line-height:1.2}.fvh .mu{color:hsl(var(--muted-foreground))}" +
+    ".fvh-top{display:flex;align-items:center;gap:12px}.fvh-ic{width:42px;height:42px;border-radius:9999px;background:linear-gradient(135deg,#ffe3b8,#ffc8a0);display:flex;align-items:center;justify-content:center;flex:none}" +
+    ".fvh-ic svg{width:22px;height:22px}.fvh-top>div:nth-child(2){flex:1;min-width:0}.fvh-sub{font-size:13px;margin-top:2px}" +
+    ".fvh-btn{border:1px solid hsl(var(--border));background:transparent;color:inherit;border-radius:9999px;padding:9px 16px;font:500 13px system-ui,-apple-system,sans-serif;cursor:pointer;min-height:38px}" +
+    ".fvh-btn.pri{background:hsl(var(--primary));color:hsl(var(--primary-foreground));border-color:transparent}.fvh-btn.sm{padding:6px 12px;min-height:32px;font-size:12px}" +
+    ".fvh-big{margin:18px 0 8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.fvh-big b{font:500 32px Georgia,serif;letter-spacing:-.01em}.fvh-big span{font-size:14px}" +
+    ".fvh-bar{height:10px;border-radius:9999px;background:hsl(var(--muted));overflow:hidden}.fvh-bar i{display:block;height:100%;border-radius:9999px;background:linear-gradient(90deg,#7fbf95,#4f9f77);transition:width .6s ease}" +
+    ".fvh-pill{display:inline-flex;align-items:center;gap:8px;margin:14px 0 0;padding:7px 14px;border-radius:9999px;font-size:13px;font-weight:600}.fvh-pill.ok{background:rgba(79,159,119,.14);color:#3c8a62}.fvh-pill.warn{background:rgba(232,160,60,.17);color:#b8741a}.fvh-pill.mid{background:hsl(var(--muted));color:hsl(var(--muted-foreground))}" +
+    ".fvh-s{margin:8px 0 0;font-size:13px;line-height:1.45}.fvh-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}" +
+    ".fvh-t{background:hsl(var(--muted)/.5);border-radius:18px;padding:12px 12px 11px}.fvh-t small{display:block;font-size:11.5px;color:hsl(var(--muted-foreground))}.fvh-t b{display:block;font:500 18px Georgia,serif;margin-top:3px}" +
+    ".fvh-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.fvh-hr{border:0;border-top:1px solid hsl(var(--border));margin:18px 0 6px}" +
+    ".fvh-st{display:flex;gap:12px;padding:12px 2px;border-top:1px solid hsl(var(--border)/.6)}.fvh-st:first-of-type{border-top:0}" +
+    ".fvh-ck{width:26px;height:26px;border-radius:9999px;border:2px solid hsl(var(--border));background:transparent;flex:none;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;color:#fff;margin-top:1px}.fvh-ck[data-on=true]{background:#4f9f77;border-color:#4f9f77}.fvh-ck.auto{cursor:default}.fvh-ck svg{width:14px;height:14px;opacity:0}.fvh-ck[data-on=true] svg{opacity:1}" +
+    ".fvh-st b{font-size:14.5px;font-weight:600;display:block}.fvh-st p{margin:3px 0 0;font-size:12.5px;line-height:1.45}.fvh-by{font-size:12px;margin-top:3px}.fvh-by.late{color:#b8741a}" +
+    ".fvh-cmp{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.fvh-cmp td,.fvh-cmp th{padding:9px 6px;text-align:right}.fvh-cmp th{font-weight:500;color:hsl(var(--muted-foreground));font-size:12px}.fvh-cmp td:first-child,.fvh-cmp th:first-child{text-align:left}.fvh-cmp tr.on td{background:hsl(var(--primary)/.1);font-weight:600}.fvh-cmp tbody tr{cursor:pointer}.fvh-cmp tbody tr.on td:first-child{border-radius:12px 0 0 12px}.fvh-cmp tbody tr.on td:last-child{border-radius:0 12px 12px 0}" +
+    ".fvh-note{font-size:11.5px;line-height:1.5;margin-top:14px}.fvh h4{margin:18px 0 4px;font:600 12px system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:hsl(var(--muted-foreground))}" +
+    ".fvhs label{display:block;margin:14px 0 6px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:hsl(var(--muted-foreground))}.fvhs input{width:100%;height:44px;padding:0 14px;border-radius:14px;border:1px solid hsl(var(--border));background:hsl(var(--background));color:inherit;font:16px system-ui,-apple-system,sans-serif}" +
+    ".fvhs .seg{display:flex;gap:6px;flex-wrap:wrap}.fvhs .seg button{flex:1 0 auto;min-width:58px;height:42px;border-radius:14px;border:1px solid hsl(var(--border));background:transparent;color:inherit;font:15px system-ui;cursor:pointer}.fvhs .seg button.on{background:hsl(var(--primary));color:hsl(var(--primary-foreground));border-color:transparent}" +
+    ".fvhs .hint{font-size:12.5px;line-height:1.45;margin-top:8px;color:hsl(var(--muted-foreground))}.fvhs .acts{display:flex;gap:10px;margin-top:20px}.fvhs .acts button{flex:1}.fvhs details{margin-top:14px}.fvhs summary{cursor:pointer;font-size:13px;color:hsl(var(--muted-foreground))}.fvhs .two{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}" +
+    "@media(max-width:420px){.fvh-tiles{grid-template-columns:1fr 1fr}.fvh-tiles .fvh-t:last-child{grid-column:1/-1}}";
   document.head.appendChild(css);
-  var COL = ["#7fbf95", "#ffd36a", "#ffb08a", "#b9a3e6", "#8fc7e8", "#f7a8b8"];
-  function confetti(n) {
-    if (reduce) return;
-    var w = document.createElement("div"); w.className = "fv-conf";
-    for (var i = 0; i < n; i++) {
-      var s = document.createElement("s"), sz = 6 + Math.random() * 7, pill = Math.random() > .5;
-      s.style.cssText = "left:" + (Math.random() * 100) + "%;width:" + sz + "px;height:" + (pill ? sz * 1.8 : sz) + "px;border-radius:" + (pill ? 4 : 99) + "px;background:" + COL[i % COL.length] + ";--dx:" + (Math.random() * 120 - 60) + "px;--r:" + (Math.random() * 540 - 270) + "deg;animation-duration:" + (2.4 + Math.random() * 1.6) + "s;animation-delay:" + (Math.random() * .7) + "s";
-      w.appendChild(s);
+
+  var open = false; try { open = localStorage.getItem("favfi:home:open") === "1"; } catch (e) {}
+  var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#a65a2a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5" fill="#ffd9b0"/></svg>';
+  var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+
+  function save(g) {
+    return fetch("/api/profile").then(function (r) { return r.json(); }).then(function (cur) {
+      var body = { annualSalary: cur.annualSalary || 0, monthlyAdditionalIncome: cur.monthlyAdditionalIncome || 0, savingsGoalMonthly: cur.savingsGoalMonthly || 0, savingsGoalTarget: cur.savingsGoalTarget || 0, payoffAggressiveness: cur.payoffAggressiveness || "moderate", homeGoal: JSON.stringify(g) };
+      return fetch("/api/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    }).then(function () { try { window.__qc && window.__qc.invalidateQueries(); } catch (e) {} paint(true); });
+  }
+  function html(g, d) {
+    if (!g || !(+g.price > 0)) {
+      return '<div class="fvh"><div class="fvh-top"><div class="fvh-ic">' + ICON + '</div><div><h3 class="ser">Home goal</h3><div class="fvh-sub mu">Planning to buy a home?</div></div></div><p class="fvh-s mu" style="margin-top:14px">Set a price, a date and how much you want to put down. FavFI works out what to save each month and lists the steps to be ready by your date.</p><div class="fvh-row" style="margin-top:16px"><button class="fvh-btn pri" data-a="edit">Set up my home goal</button></div></div>';
     }
-    document.body.appendChild(w); setTimeout(function () { w.remove(); }, 5000);
-  }
-  function celebrate(title, sub, n) {
-    try { var old = document.querySelector(".fv-cele"); if (old) old.remove(); } catch (e) {}
-    var el = document.createElement("div"); el.className = "fv-cele"; el.setAttribute("role", "status");
-    el.innerHTML = '<i><svg viewBox="0 0 24 24" fill="#fff"><path d="M9.9 15.5A2 2 0 0 0 8.5 14.1l-6.1-1.6a.5.5 0 0 1 0-1L8.5 9.9A2 2 0 0 0 9.9 8.5l1.6-6.1a.5.5 0 0 1 1 0l1.6 6.1a2 2 0 0 0 1.4 1.4l6.1 1.6a.5.5 0 0 1 0 1l-6.1 1.6a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0z"/></svg></i><div><b></b><span></span></div>';
-    el.querySelector("b").textContent = title; el.querySelector("span").textContent = sub;
-    document.body.appendChild(el); setTimeout(function () { el.remove(); }, 4300);
-    confetti(n || 36);
-    try { navigator.vibrate && navigator.vibrate([18, 40, 18]); } catch (e) {}
-  }
-  function snap() {
-    try {
-      var d = JSON.parse(window.FavFIData.exportJson()).data, ex = d.expenses || [], cards = {};
-      (d.creditCards || []).forEach(function (c) { cards[c.id] = { n: c.name, b: Number(c.balance) || 0 }; });
-      return { paid: ex.filter(function (x) { return x.paymentStatus === "paid"; }).length, total: ex.length, cards: cards };
-    } catch (e) { return null; }
-  }
-  function onceToday(k) {
-    try { var key = "favfi:cele:" + k, t = new Date().toDateString(); if (localStorage.getItem(key) === t) return false; localStorage.setItem(key, t); } catch (e) {}
-    return true;
-  }
-  var prev = null;
-  function check() {
-    var now = snap(); if (!now) return;
-    if (prev) {
-      var paidOff = null;
-      for (var id in now.cards) if (prev.cards[id] && prev.cards[id].b > 0 && now.cards[id].b <= 0) paidOff = now.cards[id];
-      if (paidOff) celebrate("Paid off " + (paidOff.n || "a debt"), "One fewer thing to carry. That is a real win.", 60);
-      else if (now.total > 0 && now.paid === now.total && prev.paid < prev.total && onceToday("bills")) celebrate("Every bill is paid", "Take a breath. You earned it.", 40);
+    var c = calc(g, d), s = status(c), st = steps(g, c), done = st.filter(function (x) { return x.done; }).length, hist = g.hist || [];
+    var delta = hist.length > 1 ? hist[hist.length - 1].p - hist[0].p : 0, last = (g.log || []).slice(-1)[0];
+    var h = '<div class="fvh"><div class="fvh-top"><div class="fvh-ic">' + ICON + '</div><div><h3 class="ser">Home goal</h3><div class="fvh-sub mu">' + usd(c.price) + (c.dl ? " · by " + mLabel(c.dl) : "") + " · " + c.dp + '% down</div></div><button class="fvh-btn sm" data-a="edit">Edit</button></div>';
+    if (delta) h += '<div class="fvh-sub mu" style="margin-top:8px">Target price ' + (delta > 0 ? "up " : "down ") + usd(Math.abs(delta)) + " since " + dLabel(new Date(hist[0].d)) + ".</div>";
+    h += '<div class="fvh-big"><b class="ser">' + usd(c.saved) + '</b><span class="mu">of ' + usd(c.goal) + ' cash target · ' + Math.round(c.pct) + '%</span></div><div class="fvh-bar" role="progressbar" aria-valuenow="' + Math.round(c.pct) + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + c.pct + '%"></i></div>';
+    if (s) h += '<div class="fvh-pill ' + s.k + '">' + esc(s.t) + '</div><p class="fvh-s mu">' + esc(s.s) + '</p>';
+    h += '<div class="fvh-tiles"><div class="fvh-t"><small>Down payment</small><b class="ser">' + usd(c.down) + '</b></div><div class="fvh-t"><small>Closing costs (est.)</small><b class="ser">' + usd(c.close) + '</b></div><div class="fvh-t"><small>Est. monthly payment</small><b class="ser">' + usd(c.mo.total) + '</b></div></div>';
+    h += '<div class="fvh-row"><button class="fvh-btn pri" data-a="add">Add to house fund</button><button class="fvh-btn" data-a="tog">Readiness steps · ' + done + ' of ' + st.length + (open ? " ▴" : " ▾") + '</button></div>';
+    if (last) h += '<div class="fvh-sub mu" style="margin-top:10px">Last added ' + usd(last.a) + ' on ' + dLabel(new Date(last.d)) + '. <a href="#" data-a="undo" style="color:inherit;text-decoration:underline">Undo</a></div>';
+    if (open) {
+      h += '<hr class="fvh-hr"><h4>Your steps</h4>';
+      st.forEach(function (x) {
+        var late = x.by && !x.done && x.by < new Date(), by = x.by ? '<div class="fvh-by ' + (late ? "late" : "mu") + '">' + (x.id === "steady" ? "Until closing" : (late ? "Was due " : "By ") + mLabel(x.by)) + '</div>' : "";
+        h += '<div class="fvh-st"><button class="fvh-ck' + (x.auto ? " auto" : "") + '" data-on="' + x.done + '" ' + (x.auto ? 'tabindex="-1" aria-disabled="true"' : 'data-a="step" data-id="' + x.id + '"') + ' aria-label="' + esc(x.t) + '">' + CHECK + '</button><div><b>' + esc(x.t) + '</b><p class="mu">' + esc(x.d) + '</p>' + by + '</div></div>';
+      });
+      h += '<h4>What different down payments mean</h4><table class="fvh-cmp"><thead><tr><th>Down</th><th>Cash needed</th><th>Monthly</th><th>Months to save</th></tr></thead><tbody>';
+      DP.forEach(function (p) {
+        var m = mortgage(c.price, p, g), cash = c.price * p / 100 + c.close, mons = c.monthly > 0 ? Math.max(0, Math.ceil((cash - c.saved) / c.monthly)) : null;
+        h += '<tr data-a="dp" data-p="' + p + '" class="' + (p === c.dp ? "on" : "") + '"><td>' + p + '%</td><td>' + usd(cash) + '</td><td>' + usd(m.total) + '</td><td>' + (mons == null ? "n/a" : mons) + '</td></tr>';
+      });
+      h += '</tbody></table><p class="fvh-note mu">Tap a row to aim for that percentage. Under 20% down usually adds mortgage insurance (about ' + usd(mortgage(c.price, Math.min(c.dp, 19), g).pmi) + ' a month here if you put less than 20% down). Monthly includes principal and interest at ' + (+g.rate || 0) + '%, taxes and home insurance at ' + (+g.ti || 0) + '% of the price a year, and that insurance.</p>';
+      if (c.front != null) h += '<p class="fvh-note mu">Housing would be about ' + Math.round(c.front * 100) + '% of your gross monthly income. Many lenders like 28% or less.</p>';
+      h += '<p class="fvh-note mu">These are planning estimates, not a loan quote. Rates, taxes, insurance and closing costs vary. A lender or a HUD-approved housing counselor can confirm your real numbers.</p>';
     }
-    prev = now;
+    return h + "</div>";
   }
-  var of = window.fetch;
-  if (of) window.fetch = function (u, o) {
-    var p = of.apply(this, arguments), m = (o && o.method || "GET").toUpperCase();
-    if (m !== "GET" && /\/api\/(expenses|credit-cards|payment-logs)/.test(String(u && u.url || u))) p.then(function () { setTimeout(check, 60); }, function () {});
-    return p;
-  };
-  window.__fvCelebrate = celebrate;
-  function init() { prev = snap(); }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(init, 300); }); else setTimeout(init, 300);
+
+  var hostSig = "";
+  function paint(force) {
+    var d = data(); if (!d) return;
+    var onDash = /^#?\/?$/.test(location.hash), host = document.getElementById("fv-home");
+    if (!onDash) { if (host) host.remove(); hostSig = ""; return; }
+    var anchor = document.getElementById("fv-glance"), first = document.querySelector("main .bg-card.rounded-3xl");
+    if (!host) {
+      if (!anchor && !first) return;
+      host = document.createElement("div"); host.id = "fv-home";
+      if (anchor) anchor.parentNode.insertBefore(host, anchor.nextSibling); else first.parentNode.insertBefore(host, first);
+      hostSig = "";
+    } else if (anchor && host.previousElementSibling !== anchor && anchor.nextElementSibling !== host) { anchor.parentNode.insertBefore(host, anchor.nextSibling); }
+    var g = load(), p = prof(d), sig = JSON.stringify([g, open, p.savingsGoalMonthly, p.annualSalary, (d.expenses || []).length, (d.creditCards || []).map(function (c) { return [c.balance, c.apr, c.minimumPayment]; }), new Date().getMonth()]);
+    if (!force && sig === hostSig) return;
+    hostSig = sig; host.innerHTML = html(g, d);
+    var ser = document.querySelector("h1"); if (ser) { var ff = getComputedStyle(ser).fontFamily; host.style.setProperty("--ff", ff); host.querySelectorAll(".ser").forEach(function (n) { n.style.fontFamily = ff; }); }
+  }
+
+  function sheet(inner) {
+    var s = document.createElement("div"); s.className = "fv-sheet"; var c = document.createElement("div"); c.className = "fv-card fvhs"; c.style.maxHeight = "90vh"; c.style.overflow = "auto"; c.innerHTML = inner; s.appendChild(c);
+    s.addEventListener("click", function (e) { if (e.target === s) s.remove(); }); document.body.appendChild(s); return s;
+  }
+  function edit() {
+    var g = load() || {}, d = data(), p = prof(d);
+    var v = { price: g.price || "", dp: g.dp || 20, deadline: g.deadline || "", saved: g.saved || "", monthly: (g.monthly === "" || g.monthly == null) ? "" : g.monthly, closing: g.closing != null ? g.closing : DEF.closing, rate: g.rate != null ? g.rate : DEF.rate, ti: g.ti != null ? g.ti : DEF.ti };
+    var min = new Date(); min = min.getFullYear() + "-" + String(min.getMonth() + 1).padStart(2, "0");
+    var s = sheet('<h3 style="font:500 22px Georgia,serif;margin:0 0 4px">Your home goal</h3><p class="mu" style="margin:0;font-size:13px;color:hsl(var(--muted-foreground))">Stays on this device. You can change anything later.</p>' +
+      '<label>Home price</label><input id="h-price" type="number" inputmode="decimal" min="0" placeholder="e.g. 515000" value="' + esc(v.price) + '">' +
+      '<label>When do you want to buy?</label><input id="h-date" type="month" min="' + min + '" value="' + esc(v.deadline) + '">' +
+      '<label>Down payment</label><div class="seg" id="h-dp"></div><input id="h-dpc" type="number" inputmode="decimal" min="0" max="100" step="0.5" placeholder="Or type your own %" style="margin-top:8px" value="' + (DP.indexOf(+v.dp) < 0 ? esc(v.dp) : "") + '"><div class="hint" id="h-dph"></div>' +
+      '<label>Saved for this so far</label><input id="h-saved" type="number" inputmode="decimal" min="0" placeholder="0" value="' + esc(v.saved) + '">' +
+      '<label>Monthly amount I can put toward it</label><input id="h-mo" type="number" inputmode="decimal" min="0" placeholder="' + (+p.savingsGoalMonthly ? "Your savings goal: " + usd(p.savingsGoalMonthly) : "e.g. 1500") + '" value="' + esc(v.monthly) + '"><div class="hint">Leave blank to use your monthly savings goal.</div>' +
+      '<details><summary>Assumptions (closing costs, rate, taxes)</summary><div class="two"><div><label>Closing %</label><input id="h-cl" type="number" step="0.1" value="' + esc(v.closing) + '"></div><div><label>Rate %</label><input id="h-rt" type="number" step="0.05" value="' + esc(v.rate) + '"></div><div><label>Tax+ins %/yr</label><input id="h-ti" type="number" step="0.1" value="' + esc(v.ti) + '"></div></div><div class="hint">Defaults are typical, not a quote. Set the rate to match a lender estimate when you have one.</div></details>' +
+      '<div class="acts"><button class="fvh-btn" id="h-x">Cancel</button><button class="fvh-btn pri" id="h-ok">Save</button></div>' + (g.price ? '<div style="text-align:center;margin-top:14px"><a href="#" id="h-del" style="font-size:12.5px;color:hsl(var(--muted-foreground))">Remove this goal</a></div>' : ""));
+    var seg = s.querySelector("#h-dp"), dpc = s.querySelector("#h-dpc"), hint = s.querySelector("#h-dph");
+    function cur() { var t = parseFloat(dpc.value); return isNaN(t) ? +v.dp : t; }
+    function drawHint() {
+      var pr = parseFloat(s.querySelector("#h-price").value) || 0, dp = cur();
+      hint.textContent = pr ? dp + "% down is " + usd(pr * dp / 100) + (dp < 20 ? ", and under 20% usually adds mortgage insurance." : ". At 20% you skip mortgage insurance.") : "Most buyers put down between 3.5% and 20%.";
+    }
+    function drawSeg() { seg.innerHTML = ""; DP.concat([15]).sort(function (a, b) { return a - b; }).forEach(function (p) { var b = document.createElement("button"); b.type = "button"; b.textContent = p + "%"; if (cur() === p && !dpc.value) b.className = "on"; b.onclick = function () { v.dp = p; dpc.value = ""; drawSeg(); drawHint(); }; seg.appendChild(b); }); }
+    dpc.oninput = function () { drawSeg(); drawHint(); }; s.querySelector("#h-price").oninput = drawHint; drawSeg(); drawHint();
+    s.querySelector("#h-x").onclick = function () { s.remove(); };
+    var del = s.querySelector("#h-del"); if (del) del.onclick = function (e) { e.preventDefault(); if (confirm("Remove your home goal?")) { s.remove(); save(null); } };
+    s.querySelector("#h-ok").onclick = function () {
+      var price = parseFloat(s.querySelector("#h-price").value), dp = cur();
+      if (!(price > 0)) { s.querySelector("#h-price").focus(); return; }
+      var n = Object.assign({}, g, { price: price, dp: dp > 0 && dp <= 100 ? dp : 20, deadline: s.querySelector("#h-date").value || "", saved: parseFloat(s.querySelector("#h-saved").value) || 0, monthly: s.querySelector("#h-mo").value === "" ? "" : parseFloat(s.querySelector("#h-mo").value) || 0, closing: parseFloat(s.querySelector("#h-cl").value) || 0, rate: parseFloat(s.querySelector("#h-rt").value) || 0, ti: parseFloat(s.querySelector("#h-ti").value) || 0 });
+      n.hist = (g.hist || []).slice(); if (!n.hist.length || n.hist[n.hist.length - 1].p !== price) n.hist.push({ d: new Date().toISOString(), p: price });
+      s.remove(); fx("tap"); save(n);
+    };
+  }
+  function add() {
+    var g = load(); if (!g) return;
+    var s = sheet('<h3 style="font:500 22px Georgia,serif;margin:0 0 4px">Add to your house fund</h3><p style="margin:0;font-size:13px;color:hsl(var(--muted-foreground))">Record money you set aside for the home.</p><label>Amount</label><input id="a-amt" type="number" inputmode="decimal" min="0" placeholder="e.g. 500"><div class="seg" style="margin-top:10px"><button type="button" data-v="100">+$100</button><button type="button" data-v="250">+$250</button><button type="button" data-v="500">+$500</button><button type="button" data-v="1000">+$1,000</button></div><div class="acts"><button class="fvh-btn" id="a-x">Cancel</button><button class="fvh-btn pri" id="a-ok">Add</button></div>');
+    var inp = s.querySelector("#a-amt"); inp.focus();
+    s.querySelectorAll("[data-v]").forEach(function (b) { b.onclick = function () { inp.value = (parseFloat(inp.value) || 0) + +b.dataset.v; }; });
+    s.querySelector("#a-x").onclick = function () { s.remove(); };
+    s.querySelector("#a-ok").onclick = function () {
+      var a = parseFloat(inp.value); if (!(a > 0)) { inp.focus(); return; }
+      var before = calc(g, data()).rem, n = Object.assign({}, g, { saved: (+g.saved || 0) + a, log: (g.log || []).concat([{ d: new Date().toISOString(), a: a }]).slice(-30) });
+      var after = calc(n, data()).rem; s.remove(); fx(before > 0 && after <= 0 ? "big" : "tap"); save(n);
+    };
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest("#fv-home [data-a]"); if (!t) return;
+    var a = t.dataset.a, g = load();
+    if (a === "edit") { e.preventDefault(); edit(); }
+    else if (a === "add") { add(); }
+    else if (a === "tog") { open = !open; try { localStorage.setItem("favfi:home:open", open ? "1" : "0"); } catch (x) {} paint(true); }
+    else if (a === "step" && g) { var st = Object.assign({}, g.steps || {}); st[t.dataset.id] = !st[t.dataset.id]; fx("tap"); save(Object.assign({}, g, { steps: st })); }
+    else if (a === "dp" && g) { fx("tap"); save(Object.assign({}, g, { dp: +t.dataset.p })); }
+    else if (a === "undo" && g) { e.preventDefault(); var log = (g.log || []).slice(), l = log.pop(); if (l) save(Object.assign({}, g, { log: log, saved: Math.max(0, (+g.saved || 0) - l.a) })); }
+  });
+  window.FavFIHome = { paint: paint, edit: edit, _calc: calc, _mortgage: mortgage, _steps: steps };
+  setInterval(function () { try { paint(); } catch (e) {} }, 900);
 })();
 
 </script>
