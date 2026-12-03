@@ -1365,13 +1365,14 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
     var d = data(); if (!d) return;
     var onDash = /^#?\/?$/.test(location.hash), host = document.getElementById("fv-home");
     if (!onDash) { if (host) host.remove(); hostSig = ""; return; }
-    var anchor = document.getElementById("fv-glance"), first = document.querySelector("main .bg-card.rounded-3xl");
+    var glance = document.getElementById("fv-glance"), first = document.querySelector("main .bg-card.rounded-3xl");
+    var anchor = document.getElementById("fv-nw") || glance; /* order: This month, Net worth over time, Home goal. Never fight the net worth card for a slot. */
     if (!host) {
       if (!anchor && !first) return;
       host = document.createElement("div"); host.id = "fv-home";
       if (anchor) anchor.parentNode.insertBefore(host, anchor.nextSibling); else first.parentNode.insertBefore(host, first);
       hostSig = "";
-    } else if (anchor && host.previousElementSibling !== anchor && anchor.nextElementSibling !== host) { anchor.parentNode.insertBefore(host, anchor.nextSibling); }
+    } else if (anchor && host.previousElementSibling !== anchor) { anchor.parentNode.insertBefore(host, anchor.nextSibling); }
     var g = load(), p = prof(d), sig = JSON.stringify([g, open, p.savingsGoalMonthly, p.annualSalary, (d.expenses || []).length, (d.creditCards || []).map(function (c) { return [c.balance, c.apr, c.minimumPayment]; }), new Date().getMonth()]);
     if (!force && sig === hostSig) return;
     hostSig = sig; host.innerHTML = html(g, d);
