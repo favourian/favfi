@@ -1685,7 +1685,11 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
     ".fp-ty{position:relative;flex:none;display:inline-flex;align-items:center;gap:4px;border:1px solid hsl(var(--border));border-radius:9999px;padding:6px 12px;font:600 12px system-ui;min-height:34px}" +
     ".fp-ty select{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px;cursor:pointer}" +
     ".fp-note{margin:14px 0 0;padding:12px 14px;border-radius:16px;background:hsl(var(--muted)/.5);font-size:13px;line-height:1.5}.fp-note b{font-weight:600}" +
-    ".fp-hint{margin:12px 0 0;font-size:12.5px;line-height:1.45}";
+    ".fp-hint{margin:12px 0 0;font-size:12.5px;line-height:1.45}" +
+    ".fp-done{display:block;width:100%;margin-top:16px;border:0;border-radius:9999px;background:hsl(var(--primary));color:hsl(var(--primary-foreground));font:600 14px system-ui,-apple-system,sans-serif;min-height:46px;cursor:pointer}.fp-done:active{transform:scale(.98)}" +
+    ".fp-c{display:flex;align-items:center;gap:12px;padding:12px 14px 12px 16px;border-radius:9999px;animation:fpIn .35s cubic-bezier(.2,.9,.3,1.1)}.fp-c .t{flex:1;min-width:0}.fp-c .t b{display:block;font-size:13.5px;font-weight:600}.fp-c .t span{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".fp-edit{flex:none;border:1px solid hsl(var(--border));background:transparent;color:inherit;border-radius:9999px;padding:7px 14px;font:600 12.5px system-ui,-apple-system,sans-serif;min-height:34px;cursor:pointer}" +
+    "@keyframes fpIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.fp-c{animation:none}}";
   document.head.appendChild(css);
 
   var CH_UP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>', CH_DN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
@@ -1705,6 +1709,11 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
 
   function html(d, o, note) {
     var cards = (d && d.creditCards) || [], ord = order(o), custom = o.mode === "custom", ff = "";
+    if (o.collapsed) {
+      var used = ord.filter(function (k) { return cards.some(function (c) { return kindOf(c, o) === k; }); }).map(function (k) { return byK[k].n; });
+      var line = custom ? (used.slice(0, 3).join(" \u2192 ") + (used.length > 3 ? " +" + (used.length - 3) : "")) : "Highest interest rate first";
+      return '<div class="fp fp-c">' + (window.FavFIIcons ? FavFIIcons.html("flame", 30) : "") + '<div class="t"><b>Paying off first</b><span class="mu">' + esc(line || "Highest interest rate first") + '</span></div><button type="button" class="fp-edit" data-a="edit">Change</button></div>';
+    }
     var sums = {}; TYPES.forEach(function (t) { sums[t.k] = { n: 0, bal: 0 }; });
     cards.forEach(function (c) { var k = kindOf(c, o); sums[k].n++; sums[k].bal += +c.balance || 0; });
     var h = '<div class="fp"><div class="fp-top">' + (window.FavFIIcons ? FavFIIcons.html("flame", 44) : "") + '<div><h3>What to pay first</h3><div class="fp-sub mu">Extra money goes to the top of the list. ' + (custom ? "Within a group, the highest interest rate goes first." : "Right now it goes to the highest interest rate.") + "</div></div></div>";
@@ -1729,7 +1738,7 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
       h += "</div>";
     }
     if (note) h += '<div class="fp-note">' + note + "</div>";
-    return h + "</div>";
+    return h + '<button type="button" class="fp-done" data-a="done">Done</button></div>';
   }
   function noteFor(cur, base) {
     if (!cur || !base || !cur.cards || !cur.cards.length) return "";
@@ -1760,7 +1769,7 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
     if (sig === state.sig && !force) return;
     state.sig = sig; host = ex;
     ex.innerHTML = html(d, o, "");
-    if (o.mode === "custom" && !busy) {
+    if (o.mode === "custom" && !o.collapsed && !busy) {
       busy = true;
       plans(function (cur, base) { busy = false; var e2 = document.getElementById("fv-prio"); if (!e2 || JSON.stringify(read()) !== JSON.stringify(o)) return; var n = noteFor(cur, base); if (n) { var w = e2.querySelector(".fp"); if (w && !w.querySelector(".fp-note")) w.insertAdjacentHTML("beforeend", '<div class="fp-note">' + n + "</div>"); } });
     }
@@ -1777,6 +1786,8 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("#fv-prio [data-a]"); if (!b) return;
     var a = b.getAttribute("data-a"), o = read(); if (a === "type") return;
+    if (a === "done") { o.collapsed = true; save(o); return; }
+    if (a === "edit") { o.collapsed = false; save(o); return; }
     if (a === "mode") { var v = b.getAttribute("data-v"); if (v === "custom") { o.mode = "custom"; o.order = order(o); } else o.mode = "auto"; save(o); }
     else if (a === "up" || a === "down") {
       var ord = order(o), k = b.getAttribute("data-k"), i = ord.indexOf(k), j = a === "up" ? i - 1 : i + 1;
