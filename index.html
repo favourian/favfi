@@ -1229,6 +1229,202 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
 
 </script>
 <script>
+/* FavFI icons: soft, gently animated badges in the same family as the greeting sun.
+   Each one says what it is for (rent is a house with a chimney, a car has turning wheels, savings is a piggy bank).
+   Plain controls (chevrons, plus, close, search...) stay as they are. */
+(function () {
+  "use strict";
+  if (window.FavFIIcons) return;
+
+  function star(x, y, s, c, d) {
+    return '<path class="fi-tw" style="animation-delay:' + (d || 0) + 's" fill="' + c + '" d="M' + x + " " + (y - s) + "Q" + x + " " + y + " " + (x + s) + " " + y + "Q" + x + " " + y + " " + x + " " + (y + s) + "Q" + x + " " + y + " " + (x - s) + " " + y + "Q" + x + " " + y + " " + x + " " + (y - s) + 'z"/>';
+  }
+  function coin(cy, top, side) {
+    return '<rect x="9" y="' + cy + '" width="18" height="4" fill="' + side + '"/><ellipse cx="18" cy="' + (cy + 4) + '" rx="9" ry="3.4" fill="' + side + '"/><ellipse cx="18" cy="' + cy + '" rx="9" ry="3.4" fill="' + top + '"/>';
+  }
+  var HOUSE =
+    '<rect x="22.4" y="9.5" width="3.2" height="7" rx=".6" fill="#b9684f"/>' +
+    '<circle class="fi-up" cx="24" cy="8" r="1.6" fill="#fff" opacity=".9"/><circle class="fi-up" style="animation-delay:1.1s" cx="25" cy="8" r="1.2" fill="#fff" opacity=".9"/>' +
+    '<rect x="9.5" y="17" width="17" height="12" rx="1.8" fill="#fff6e8"/><path d="M6 18.2L18 7.6l12 10.6z" fill="#e5745a"/>' +
+    '<rect x="15.6" y="21.5" width="4.8" height="7.5" rx="1.2" fill="#c98b5a"/><circle cx="19" cy="25.5" r=".6" fill="#ffe08a"/>' +
+    '<rect x="11.6" y="20.4" width="3.4" height="3.4" rx=".9" fill="#9ed0ff"/><rect x="21.2" y="20.4" width="3.4" height="3.4" rx=".9" fill="#9ed0ff"/>';
+  var CAR =
+    '<g class="fi-bob"><path d="M11 16l2.1-4q.7-1.2 2-1.2h6.2q1.3 0 2.1 1.1l2.6 4.1z" fill="#fff"/><path d="M13.3 15.6l1.3-2.6h2.6v2.6zM18.6 15.6V13h2.6l1.5 2.6z" fill="#bfe0ff"/>' +
+    '<rect x="5.5" y="15" width="25" height="9.5" rx="3.6" fill="#4f8fe8"/><circle cx="28" cy="19.4" r="1.4" fill="#ffe08a"/><rect x="5.5" y="20.8" width="25" height="1.6" fill="#3d78cf" opacity=".5"/></g>' +
+    '<g class="fi-wh" style="transform-origin:11.5px 24.6px"><circle cx="11.5" cy="24.6" r="3.6" fill="#2f3b52"/><circle cx="11.5" cy="24.6" r="1.4" fill="#d7e0ee"/><path d="M11.5 21.8v5.6" stroke="#d7e0ee" stroke-width=".9"/></g>' +
+    '<g class="fi-wh" style="transform-origin:24.5px 24.6px"><circle cx="24.5" cy="24.6" r="3.6" fill="#2f3b52"/><circle cx="24.5" cy="24.6" r="1.4" fill="#d7e0ee"/><path d="M24.5 21.8v5.6" stroke="#d7e0ee" stroke-width=".9"/></g>';
+
+  /* gradient top, gradient bottom, drawing */
+  var SET = {
+    income: ["#fff1bd", "#ffd978", coin(22, "#ffd45e", "#e0a030") + coin(17.5, "#ffd45e", "#e0a030") + coin(13, "#ffe07a", "#e0a030") + '<path class="fi-sh" d="M13 11.6q5-2 10 0" stroke="#fff" stroke-width="1.4" stroke-linecap="round" fill="none"/>' + star(27, 8, 2.6, "#fff", 0.4) + star(8, 13, 1.7, "#fff", 1.4)],
+    expenses: ["#ffe6da", "#ffc9b0", '<g class="fi-bob"><path d="M11 6.5h14v22l-2.3-1.7L20.4 28.5 18 26.8 15.6 28.5l-2.3-1.7L11 28.5z" fill="#fff"/><rect x="13.6" y="10.5" width="8.8" height="1.9" rx=".95" fill="#f29a7d"/><rect class="fi-tw" x="13.6" y="14.6" width="6.4" height="1.9" rx=".95" fill="#f7bfaa"/><rect class="fi-tw" style="animation-delay:.9s" x="13.6" y="18.7" width="8.8" height="1.9" rx=".95" fill="#f7bfaa"/><rect x="13.6" y="22.8" width="4.4" height="1.9" rx=".95" fill="#f29a7d"/></g>'],
+    disposable: ["#dcf5e2", "#b4e3c3", '<ellipse cx="18" cy="29.4" rx="7" ry="2.2" fill="#c9a27a"/><path d="M18 29V19" stroke="#47995f" stroke-width="2.2" stroke-linecap="round"/><path class="fi-lf" style="transform-origin:18px 21px" d="M18 21c-6.4.4-9-3-9-7.4 5.4-.4 9 2.2 9 7.4z" fill="#62c081"/><path class="fi-lf2" style="transform-origin:18px 18px" d="M18 18c6 0 9.2-3.2 9.2-7.6-6 0-9.2 3.2-9.2 7.6z" fill="#8fdba4"/>' + star(27, 22, 1.8, "#fff", 0.6)],
+    networth: ["#d6f2e5", "#a9e1c8", '<path class="fi-draw" pathLength="1" d="M8 25l6.2-6.4 4.8 3.8L27.5 12" stroke="#2f9e6e" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path class="fi-draw" pathLength="1" d="M21.6 11.6h6.2v6.2" stroke="#2f9e6e" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' + star(9, 11, 2.2, "#fff", 0.5)],
+    networthdown: ["#ffe9d9", "#ffd1b3", '<path class="fi-draw" pathLength="1" d="M8 12l6.2 6.4 4.8-3.8L27.5 25" stroke="#e5875a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path class="fi-draw" pathLength="1" d="M21.6 24.4h6.2v-6.2" stroke="#e5875a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'],
+    housing: ["#ffe9d2", "#ffcea0", HOUSE],
+    home: ["#ffe3c4", "#ffc896", HOUSE + star(30, 8, 2.2, "#fff", 0.3)],
+    car: ["#d3e9ff", "#a9d3ff", CAR],
+    food: ["#ffe3e3", "#ffc6c6", '<path d="M18 12.4c-3-2.4-8.2-.9-8.2 5.2 0 5.6 3.7 10.4 6.4 10.4 1 0 1.1-.5 1.8-.5s.8.5 1.8.5c2.7 0 6.4-4.8 6.4-10.4 0-6.1-5.2-7.6-8.2-5.2z" fill="#ff6b6b"/><ellipse cx="13.4" cy="17.4" rx="1.3" ry="2.4" fill="#fff" opacity=".4" transform="rotate(18 13.4 17.4)"/><path class="fi-lf" style="transform-origin:18px 12.4px" d="M18 12.4c0-3.2 1.7-5 4.4-5.4 0 2.8-1.5 4.9-4.4 5.4z" fill="#62c081"/>'],
+    utilities: ["#fff7c9", "#ffe685", '<circle class="fi-pl" cx="18" cy="18" r="11" fill="#fff" opacity=".4"/><path class="fi-pl" d="M20.6 5.5L10.5 20h6.3l-2.1 10.5L25.5 15.8h-6.4z" fill="#ffb300"/><path d="M19.6 8.8l-6 8.6h4.2z" fill="#ffd966" opacity=".8"/>'],
+    subscriptions: ["#e9e1ff", "#cfc0ff", '<rect x="6.5" y="8.5" width="23" height="16" rx="3.8" fill="#7a5af5"/><rect x="8.8" y="10.8" width="18.4" height="11.4" rx="2.4" fill="#a68cff"/><path class="fi-pl" d="M16 13.8v5.8l5.2-2.9z" fill="#fff"/><rect x="12.5" y="26.4" width="11" height="2.2" rx="1.1" fill="#7a5af5"/>'],
+    health: ["#ffdde6", "#ffbccd", '<path class="fi-hb" d="M18 28.6S7.6 22 7.6 15C7.6 11.5 10.3 9 13.5 9c1.9 0 3.6.9 4.5 2.5C18.9 9.9 20.6 9 22.5 9c3.2 0 5.9 2.5 5.9 6 0 7-10.4 13.6-10.4 13.6z" fill="#ff5c7c"/><ellipse cx="13.2" cy="14.4" rx="1.6" ry="2.2" fill="#fff" opacity=".4" transform="rotate(-25 13.2 14.4)"/>'],
+    personal: ["#fff0c9", "#ffdc8a", '<circle cx="18" cy="18" r="10" fill="#ffd36a"/><ellipse class="fi-bl" cx="14.4" cy="16" rx="1.2" ry="1.7" fill="#6b4a1e"/><ellipse class="fi-bl" cx="21.6" cy="16" rx="1.2" ry="1.7" fill="#6b4a1e"/><path d="M13.4 20.2q4.6 4.2 9.2 0" stroke="#6b4a1e" stroke-width="1.7" stroke-linecap="round" fill="none"/><circle cx="11.6" cy="20" r="1.7" fill="#ff9b8a" opacity=".5"/><circle cx="24.4" cy="20" r="1.7" fill="#ff9b8a" opacity=".5"/>'],
+    transport: ["#d9ecff", "#b5d6f7", '<ellipse class="fi-pl" cx="18" cy="29.4" rx="5" ry="1.4" fill="#000" opacity=".12"/><g class="fi-bob"><path d="M18 28.6c-5.2-5.8-8.2-9.2-8.2-13.4a8.2 8.2 0 0 1 16.4 0c0 4.2-3 7.6-8.2 13.4z" fill="#4f8fe8"/><circle cx="18" cy="15.4" r="3.3" fill="#fff"/></g>'],
+    student: ["#e7e2ff", "#cbc2f6", '<path d="M18 8.5L5 14.8 18 21l13-6.2z" fill="#3b3b6d"/><path d="M11 18.2v4.6c0 1.7 3.2 3.4 7 3.4s7-1.7 7-3.4v-4.6L18 22.4z" fill="#5a5aa6"/><g class="fi-sw" style="transform-origin:29.4px 15.6px"><path d="M29.4 15.6v7.2" stroke="#ffc247" stroke-width="1.5" stroke-linecap="round"/><circle cx="29.4" cy="24" r="1.8" fill="#ffc247"/></g>'],
+    other: ["#ecf2e6", "#d1dfc6", '<circle class="fi-up2" cx="15" cy="10.5" r="3.2" fill="#ffd45e"/><rect x="6.5" y="11.5" width="23" height="16.5" rx="4.2" fill="#86a885"/><path d="M6.5 15.8q0-4.3 4.3-4.3h14.4v4.3z" fill="#6c8c6b"/><rect x="21" y="17.8" width="10" height="6.4" rx="3.2" fill="#eef4e9"/><circle cx="24.4" cy="21" r="1.3" fill="#86a885"/>'],
+    debt: ["#ffe3d3", "#ffc4a6", '<rect x="6" y="9.5" width="24" height="17" rx="3.8" fill="#ff8a65"/><rect x="6" y="14" width="24" height="3.8" fill="#7a3b2b" opacity=".55"/><rect x="9.6" y="21.4" width="7.5" height="2.2" rx="1.1" fill="#fff" opacity=".9"/><rect class="fi-sl" x="-10" y="6" width="5" height="24" fill="#fff" opacity=".4" transform="rotate(20 18 18)"/>'],
+    savings: ["#ffe2ef", "#ffc6df", '<circle class="fi-drop" cx="16" cy="7.4" r="3" fill="#ffd45e"/><ellipse cx="17" cy="21.4" rx="10.4" ry="7.6" fill="#ff9ec4"/><path d="M21.6 15.4l3.2-3.8.7 5.4z" fill="#ff7fb0"/><ellipse cx="27" cy="22" rx="3.2" ry="2.7" fill="#ff7fb0"/><circle cx="26.2" cy="22" r=".6" fill="#8e2f5e"/><circle cx="28.2" cy="22" r=".6" fill="#8e2f5e"/><circle cx="23" cy="18.8" r="1.1" fill="#5b2a45"/><rect x="11" y="26" width="3.2" height="3.6" rx="1.3" fill="#ff7fb0"/><rect x="19.6" y="26" width="3.2" height="3.6" rx="1.3" fill="#ff7fb0"/><rect x="12.6" y="14.4" width="6.4" height="1.7" rx=".85" fill="#c95b8c"/>'],
+    goal: ["#e2f5e8", "#c3e6cf", '<circle class="fi-pl" cx="17" cy="19" r="10.4" fill="#fff"/><circle cx="17" cy="19" r="7.4" fill="#ff7a7a"/><circle cx="17" cy="19" r="4.5" fill="#fff"/><circle cx="17" cy="19" r="2.1" fill="#ff7a7a"/><path d="M17 19l10-10" stroke="#3b3b6d" stroke-width="1.9" stroke-linecap="round"/><path d="M24.6 7.6l4-.8-.8 4z" fill="#4fb987"/>'],
+    bulb: ["#fff4c9", "#ffe58f", '<circle class="fi-pl" cx="18" cy="15" r="11" fill="#fff" opacity=".5"/><path d="M18 6.8a7.4 7.4 0 0 0-4.2 13.5v3.2h8.4v-3.2A7.4 7.4 0 0 0 18 6.8z" fill="#ffc83d"/><path d="M15.6 16.6l2.4 2.4 2.4-2.4" stroke="#fff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><rect x="14.4" y="24" width="7.2" height="2.4" rx="1.2" fill="#9aa3b2"/><rect x="15.4" y="26.8" width="5.2" height="2" rx="1" fill="#7d8798"/>'],
+    whatif: ["#e6ebff", "#cad4ff", '<path d="M14.6 6.5h6.8v7.6l5.6 10.2a3.2 3.2 0 0 1-2.8 4.7H11.8A3.2 3.2 0 0 1 9 24.3l5.6-10.2z" fill="#fff"/><path d="M12 22.2l1.7-3.2h8.6l1.7 3.2 1 1.8a1.7 1.7 0 0 1-1.5 2.5H12.5A1.7 1.7 0 0 1 11 24z" fill="#7c9cff"/><circle class="fi-up" cx="16.4" cy="21" r="1.3" fill="#fff"/><circle class="fi-up" style="animation-delay:.9s" cx="20.4" cy="21.6" r="1" fill="#fff"/><rect x="13.6" y="5.6" width="8.8" height="2.2" rx="1.1" fill="#a9b6ff"/>'],
+    sparkles: ["#ebe3ff", "#d3c6ff", star(18, 18, 8.5, "#ffc247", 0) + star(9, 9, 3.2, "#fff", 0.7) + star(28, 26, 3.6, "#fff", 1.5)],
+    momentum: ["#d9f5e4", "#aee3c6", '<path class="fi-rise" d="M18 27V11M11.4 17.4L18 10.8l6.6 6.6" stroke="#2f9e6e" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' + star(27, 26, 2, "#fff", 0.8)],
+    calendar: ["#ffe8d9", "#ffcfb4", '<rect x="7.5" y="8.5" width="21" height="20" rx="3.8" fill="#fff"/><path d="M7.5 13.2q0-4.7 4.7-4.7h11.6q4.7 0 4.7 4.7v2.2h-21z" fill="#ff7a59"/><rect x="12.2" y="6" width="2.4" height="5" rx="1.2" fill="#7a3b2b"/><rect x="21.4" y="6" width="2.4" height="5" rx="1.2" fill="#7a3b2b"/><circle cx="13" cy="20.4" r="1.5" fill="#ffc4b0"/><circle cx="18" cy="20.4" r="1.5" fill="#ffc4b0"/><circle class="fi-pl" cx="23" cy="20.4" r="1.8" fill="#ff7a59"/><circle cx="13" cy="24.6" r="1.5" fill="#ffc4b0"/><circle cx="18" cy="24.6" r="1.5" fill="#ffc4b0"/>'],
+    interest: ["#ffe4e0", "#ffc6bd", '<circle cx="18" cy="18" r="10.4" fill="#fff"/><path d="M22.8 12.2L13.2 23.8" stroke="#ff7a59" stroke-width="2.4" stroke-linecap="round"/><circle class="fi-pl" cx="14" cy="13.6" r="2.4" fill="none" stroke="#ff7a59" stroke-width="2"/><circle class="fi-pl" cx="22" cy="22.4" r="2.4" fill="none" stroke="#ff7a59" stroke-width="2"/>'],
+    users: ["#dff3e8", "#bde4cf", '<g class="fi-bob"><circle cx="13.6" cy="14" r="4.3" fill="#62c081"/><path d="M6 27.5q0-7.2 7.6-7.2t7.6 7.2z" fill="#62c081"/></g><g class="fi-bob" style="animation-delay:-1.3s"><circle cx="23.6" cy="13" r="3.8" fill="#ffc247"/><path d="M16.6 26.4q0-6.4 7-6.4t7 6.4z" fill="#ffc247"/></g>'],
+    flame: ["#ffe3c9", "#ffbd8f", '<path class="fi-fl" d="M18 6c1.1 5.4 7.2 7.8 7.2 14.2a7.2 7.2 0 0 1-14.4 0c0-3.2 1.6-4.8 3.1-6.3.3 2.1 1.2 3.2 2.5 3.6C16.4 14.2 16.6 10.2 18 6z" fill="#ff8a3d"/><path class="fi-fl" style="animation-delay:.4s" d="M18 17c.9 2.7 3.7 3.7 3.7 6.8a3.7 3.7 0 0 1-7.4 0c0-1.6.8-2.5 1.7-3.3.2 1 .6 1.6 1.2 1.8C17 21.2 17 19 18 17z" fill="#ffd25e"/>'],
+    route: ["#dcedff", "#bbd9fa", '<path class="fi-dash" d="M9.6 25c6.4 0 3.2-7 9.2-7s3-7 8.6-7" stroke="#fff" stroke-width="2.2" stroke-dasharray="1 4" stroke-linecap="round" fill="none"/><circle cx="9" cy="25" r="3.2" fill="#4f8fe8"/><circle class="fi-pl" cx="27.6" cy="11" r="3.6" fill="#ffc247"/>']
+  };
+
+  var NAMES = { housing: 1, home: 1, car: 1, food: 1, utilities: 1, subscriptions: 1, health: 1, personal: 1, transport: 1, student: 1, other: 1 };
+  function svgFor(key) {
+    var d = SET[key] || SET.other;
+    return '<svg viewBox="0 0 36 36" aria-hidden="true">' + d[2] + "</svg>";
+  }
+  function html(key, size) {
+    var d = SET[key] || SET.other;
+    return '<span class="fi-ico" style="--s:' + (size || 40) + "px;--g1:" + d[0] + ";--g2:" + d[1] + '">' + svgFor(key) + "</span>";
+  }
+
+  var css = document.createElement("style");
+  css.id = "fv-icons";
+  css.textContent =
+    ".fi-ico{display:inline-flex;flex:none;width:var(--s,36px);height:var(--s,36px);border-radius:50%;overflow:hidden;vertical-align:middle;background:linear-gradient(180deg,var(--g1,#eee),var(--g2,#ddd));box-shadow:0 2px 8px rgba(60,50,30,.15),inset 0 0 0 1px rgba(255,255,255,.4)}" +
+    ".fi-ico svg{display:block;width:100%;height:100%}.fi-ico svg *{animation-delay:var(--d,0s)}" +
+    ".fv-si .fi-ico svg,.fi-box .fi-ico svg{width:100%!important;height:100%!important}.fv-si.fi-box{width:38px!important;height:38px!important;display:flex;align-items:center;justify-content:center}" +
+    "#fv-start .fv-sr.fv-d .fv-si{border-radius:50%}" +
+    ".fi-gone{display:none!important}.fi-box{background:none!important;box-shadow:none!important;padding:0!important;border:0!important;width:auto!important;height:auto!important;min-width:0!important;overflow:visible!important}" +
+    "@keyframes fiup{0%{opacity:0;transform:translateY(3px)}35%{opacity:.95}100%{opacity:0;transform:translateY(-7px)}}" +
+    "@keyframes fitw{0%,100%{opacity:.3;transform:scale(.75)}50%{opacity:1;transform:scale(1)}}" +
+    "@keyframes fipl{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}" +
+    "@keyframes fihb{0%,60%,100%{transform:scale(1)}12%{transform:scale(1.13)}26%{transform:scale(1)}38%{transform:scale(1.09)}}" +
+    "@keyframes fisw{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}" +
+    "@keyframes fibob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.1px)}}" +
+    "@keyframes fiwh{to{transform:rotate(360deg)}}" +
+    "@keyframes fidraw{0%{stroke-dashoffset:1}45%,100%{stroke-dashoffset:0}}" +
+    "@keyframes fidrop{0%{transform:translateY(-3px);opacity:0}20%{opacity:1}65%{transform:translateY(8px);opacity:1}80%,100%{transform:translateY(9px);opacity:0}}" +
+    "@keyframes fifl{0%,100%{transform:scale(1,1)}33%{transform:scale(.94,1.07)}66%{transform:scale(1.05,.96)}}" +
+    "@keyframes fibl{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}" +
+    "@keyframes fisl{0%,55%{transform:translateX(0) rotate(20deg)}100%{transform:translateX(60px) rotate(20deg)}}" +
+    "@keyframes fidash{to{stroke-dashoffset:-10}}" +
+    "@keyframes firise{0%,100%{transform:translateY(2px)}50%{transform:translateY(-2px)}}" +
+    "@keyframes fiup2{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}" +
+    ".fi-up{animation:fiup 2.8s ease-in-out infinite}.fi-tw{transform-box:fill-box;transform-origin:center;animation:fitw 2.8s ease-in-out infinite}" +
+    ".fi-pl{transform-box:fill-box;transform-origin:center;animation:fipl 3.4s ease-in-out infinite}.fi-hb{transform-box:fill-box;transform-origin:center;animation:fihb 2.6s ease-in-out infinite}" +
+    ".fi-sw{animation:fisw 3.4s ease-in-out infinite}.fi-bob{animation:fibob 3s ease-in-out infinite}.fi-wh{animation:fiwh 2.4s linear infinite}" +
+    ".fi-draw{stroke-dasharray:1;animation:fidraw 4.2s ease-in-out infinite}.fi-drop{animation:fidrop 3s ease-in infinite}" +
+    ".fi-fl{transform-box:fill-box;transform-origin:50% 100%;animation:fifl 1.4s ease-in-out infinite}.fi-bl{transform-box:fill-box;transform-origin:center;animation:fibl 5s ease-in-out infinite}" +
+    ".fi-sl{animation:fisl 4.4s ease-in-out infinite}.fi-dash{animation:fidash 1.6s linear infinite}.fi-rise{animation:firise 2.4s ease-in-out infinite}.fi-up2{animation:fiup2 3s ease-in-out infinite}" +
+    ".fi-lf,.fi-lf2{animation:fisw 4s ease-in-out infinite}.fi-lf2{animation-direction:reverse}.fi-sh{animation:fitw 3s ease-in-out infinite}" +
+    "html.fv-calm .fi-ico *{animation:none!important}@media(prefers-reduced-motion:reduce){.fi-ico *{animation:none!important}.fi-draw{stroke-dashoffset:0}}";
+  document.head.appendChild(css);
+
+  /* ---------- swap the plain line icons for their illustrated version ---------- */
+  var CATS = ["housing", "food", "transport", "car", "student loans", "subscriptions", "utilities", "health", "personal", "other"];
+  var CATKEY = { housing: "housing", food: "food", transport: "transport", car: "car", "student loans": "student", subscriptions: "subscriptions", utilities: "utilities", health: "health", personal: "personal", other: "other" };
+  function lname(s) { var m = (s.getAttribute("class") || "").match(/lucide-([a-z0-9-]+)/); return m ? m[1] : null; }
+  function textAround(s) {
+    var e = s;
+    for (var i = 0; i < 7 && e && e.parentElement && e !== document.body; i++) {
+      e = e.parentElement;
+      var t = (e.textContent || "").replace(/\s+/g, " ").trim();
+      if (t.length > 3 && t.length < 420) return t.toLowerCase();
+    }
+    return "";
+  }
+  function category(s, c) {
+    var row = s.closest(".fv-row") || s.closest("[class*=rounded]");
+    if (row) {
+      var tags = row.querySelectorAll("span"), i;
+      for (i = 0; i < tags.length; i++) { var tx = (tags[i].textContent || "").trim().toLowerCase(); if (CATS.indexOf(tx) > -1) return CATKEY[tx]; }
+    }
+    var head = c.slice(0, 24);
+    for (var k = 0; k < CATS.length; k++) if (head.indexOf(CATS[k]) === 0) return CATKEY[CATS[k]];
+    return null;
+  }
+  var MAP = {
+    "wallet": function (c, s) {
+      if (/monthly income/.test(c)) return "income";
+      if (/monthly expenses|where it goes/.test(c)) return "expenses";
+      if (s.closest(".fv-row")) return category(s, c) || "other";
+      return category(s, c) || (/income/.test(c) ? "income" : "other");
+    },
+    "trending-up": function (c, s) { return /net worth/.test(c) ? (/text-destructive/.test(s.getAttribute("class") || "") ? "networthdown" : "networth") : /monthly income/.test(c) ? "income" : /momentum/.test(c) ? "momentum" : "networth"; },
+    "trending-down": function (c, s) { return /net worth/.test(c) ? "networthdown" : /disposable/.test(c) ? "disposable" : /interest/.test(c) ? "interest" : /monthly expenses/.test(c) ? "expenses" : "expenses"; },
+    "sparkles": function (c) { return /disposable/.test(c) ? "disposable" : /strategy|avalanche|snowball/.test(c) ? "sparkles" : null; },
+    "house": function (c, s) { return /household|invite/.test(c) && !s.closest(".fv-row") ? "home" : "housing"; },
+    "car": function () { return "car"; }, "coffee": function (c, s) { return category(s, c) || "food"; },
+    "zap": function () { return "utilities"; }, "lightbulb": function () { return "bulb"; }, "flask-conical": function () { return "whatif"; },
+    "calendar": function () { return "calendar"; }, "users": function () { return "users"; }, "route": function () { return "route"; },
+    "dollar-sign": function () { return "income"; }, "credit-card": function () { return "debt"; }, "flame": function () { return "flame"; },
+    "target": function () { return "goal"; }, "piggy-bank": function () { return "savings"; }, "leaf": function (c) { return /disposable/.test(c) ? "disposable" : null; }
+  };
+  var MIN = { "sparkles": 16, "leaf": 16, "trending-up": 16, "trending-down": 16, "calendar": 14, "flask-conical": 14 };
+
+  function sizeOf(s) { var w = s.getBoundingClientRect().width || parseFloat(s.getAttribute("width")) || 0; return w; }
+  function mount(s, key) {
+    var par = s.parentElement, size = 0, box = null;
+    if (par) {
+      var r = par.getBoundingClientRect(), cs = getComputedStyle(par);
+      var bg = cs.backgroundImage !== "none" || (cs.backgroundColor && cs.backgroundColor !== "rgba(0, 0, 0, 0)" && cs.backgroundColor !== "transparent");
+      if (bg && r.width >= 22 && r.width <= 64 && Math.abs(r.width - r.height) < 3 && par.children.length === 1) { box = par; size = Math.round(r.width); }
+    }
+    if (!size) { var w = sizeOf(s); size = Math.max(28, Math.round((w || 16) * 1.9)); }
+    if (box) box.classList.add("fi-box");
+    var sp = document.createElement("span");
+    sp.innerHTML = html(key, size);
+    var el = sp.firstChild;
+    el.style.setProperty("--d", "-" + (Math.random() * 3).toFixed(2) + "s");
+    el.setAttribute("data-fi", key);
+    s.parentNode.insertBefore(el, s);
+    s.classList.add("fi-gone"); s.setAttribute("data-fvi", key);
+  }
+  var busy = 0;
+  function scan() {
+    busy = 0;
+    try {
+      /* remove badges whose icon React has since replaced */
+      var old = document.querySelectorAll(".fi-ico[data-fi]");
+      for (var i = 0; i < old.length; i++) { var n = old[i].nextElementSibling; if (!n || n.getAttribute("data-fvi") == null) old[i].remove(); }
+      var all = document.querySelectorAll("#root svg[class*=lucide-]");
+      for (var j = 0; j < all.length; j++) {
+        var s = all[j];
+        if (s.hasAttribute("data-fvi") || s.closest("nav,#fv-qa,.fv-bell,#favfi-backup-fab,.fi-ico")) continue;
+        var n2 = lname(s), f = MAP[n2]; if (!f) continue;
+        var w = sizeOf(s); if (w && ((MIN[n2] && w < MIN[n2]) || w > 40)) continue;
+        var key = f(textAround(s), s); if (!key) continue;
+        mount(s, key);
+      }
+      /* "Start here" steps */
+      var st = document.querySelectorAll("#fv-start .fv-sr:not(.fv-d) .fv-si:not([data-fi])");
+      for (var k = 0; k < st.length; k++) {
+        var go = st[k].parentElement.getAttribute("data-go"), kk = go === "#/setup" ? "debt" : go === "#/budget" ? "expenses" : "savings";
+        st[k].setAttribute("data-fi", kk); st[k].classList.add("fi-box"); st[k].innerHTML = html(kk, 38);
+      }
+    } catch (e) {}
+  }
+  function queue() { if (!busy) busy = setTimeout(scan, 140); }
+  function boot() {
+    new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
+    setInterval(scan, 2000); scan();
+  }
+  if (document.body) boot(); else document.addEventListener("DOMContentLoaded", boot);
+
+  window.FavFIIcons = { html: html, keys: Object.keys(SET), scan: scan };
+})();
+
+</script>
+<script>
 /* FavFI Home goal: price, date, down payment %, monthly pace, and a readiness checklist.
    Stored in your profile on this device (field homeGoal). All numbers are planning estimates. */
 (function () {
@@ -1306,8 +1502,8 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
   css.textContent =
     "#fv-home{margin:0 0 24px}.fvh{background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:24px;padding:22px;box-shadow:0 1px 3px rgba(0,0,0,.04);color:hsl(var(--foreground))}" +
     ".fvh *{box-sizing:border-box}.fvh h3{margin:0;font-size:22px;font-weight:500;line-height:1.2}.fvh .mu{color:hsl(var(--muted-foreground))}" +
-    ".fvh-top{display:flex;align-items:center;gap:12px}.fvh-ic{width:42px;height:42px;border-radius:9999px;background:linear-gradient(135deg,#ffe3b8,#ffc8a0);display:flex;align-items:center;justify-content:center;flex:none}" +
-    ".fvh-ic svg{width:22px;height:22px}.fvh-top>div:nth-child(2){flex:1;min-width:0}.fvh-sub{font-size:13px;margin-top:2px}" +
+    ".fvh-top{display:flex;align-items:center;gap:12px}.fvh-ic{width:44px;height:44px;border-radius:9999px;display:flex;align-items:center;justify-content:center;flex:none}" +
+    ".fvh-top>div:nth-child(2){flex:1;min-width:0}.fvh-sub{font-size:13px;margin-top:2px}" +
     ".fvh-btn{border:1px solid hsl(var(--border));background:transparent;color:inherit;border-radius:9999px;padding:9px 16px;font:500 13px system-ui,-apple-system,sans-serif;cursor:pointer;min-height:38px}" +
     ".fvh-btn.pri{background:hsl(var(--primary));color:hsl(var(--primary-foreground));border-color:transparent}.fvh-btn.sm{padding:6px 12px;min-height:32px;font-size:12px}" +
     ".fvh-big{margin:18px 0 8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.fvh-big b{font:500 32px Georgia,serif;letter-spacing:-.01em}.fvh-big span{font-size:14px}" +
@@ -1330,6 +1526,7 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
   document.head.appendChild(css);
 
   var open = false; try { open = localStorage.getItem("favfi:home:open") === "1"; } catch (e) {}
+  function icon() { return window.FavFIIcons ? FavFIIcons.html("home", 44) : ICON; }
   var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="#a65a2a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5" fill="#ffd9b0"/></svg>';
   var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 
@@ -1341,11 +1538,11 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
   }
   function html(g, d) {
     if (!g || !(+g.price > 0)) {
-      return '<div class="fvh"><div class="fvh-top"><div class="fvh-ic">' + ICON + '</div><div><h3 class="ser">Home goal</h3><div class="fvh-sub mu">Planning to buy a home?</div></div></div><p class="fvh-s mu" style="margin-top:14px">Set a price, a date and how much you want to put down. FavFI works out what to save each month and lists the steps to be ready by your date.</p><div class="fvh-row" style="margin-top:16px"><button class="fvh-btn pri" data-a="edit">Set up my home goal</button></div></div>';
+      return '<div class="fvh"><div class="fvh-top"><div class="fvh-ic">' + icon() + '</div><div><h3 class="ser">Home goal</h3><div class="fvh-sub mu">Planning to buy a home?</div></div></div><p class="fvh-s mu" style="margin-top:14px">Set a price, a date and how much you want to put down. FavFI works out what to save each month and lists the steps to be ready by your date.</p><div class="fvh-row" style="margin-top:16px"><button class="fvh-btn pri" data-a="edit">Set up my home goal</button></div></div>';
     }
     var c = calc(g, d), s = status(c), st = steps(g, c), done = st.filter(function (x) { return x.done; }).length, hist = g.hist || [];
     var delta = hist.length > 1 ? hist[hist.length - 1].p - hist[0].p : 0, last = (g.log || []).slice(-1)[0];
-    var h = '<div class="fvh"><div class="fvh-top"><div class="fvh-ic">' + ICON + '</div><div><h3 class="ser">Home goal</h3><div class="fvh-sub mu">' + usd(c.price) + (c.dl ? " · by " + mLabel(c.dl) : "") + " · " + c.dp + '% down</div></div><button class="fvh-btn sm" data-a="edit">Edit</button></div>';
+    var h = '<div class="fvh"><div class="fvh-top"><div class="fvh-ic">' + icon() + '</div><div><h3 class="ser">Home goal</h3><div class="fvh-sub mu">' + usd(c.price) + (c.dl ? " · by " + mLabel(c.dl) : "") + " · " + c.dp + '% down</div></div><button class="fvh-btn sm" data-a="edit">Edit</button></div>';
     if (delta) h += '<div class="fvh-sub mu" style="margin-top:8px">Target price ' + (delta > 0 ? "up " : "down ") + usd(Math.abs(delta)) + " since " + dLabel(new Date(hist[0].d)) + ".</div>";
     h += '<div class="fvh-big"><b class="ser">' + usd(c.saved) + '</b><span class="mu">of ' + usd(c.goal) + ' cash target · ' + Math.round(c.pct) + '%</span></div><div class="fvh-bar" role="progressbar" aria-valuenow="' + Math.round(c.pct) + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + c.pct + '%"></i></div>';
     if (s) h += '<div class="fvh-pill ' + s.k + '">' + esc(s.t) + '</div><p class="fvh-s mu">' + esc(s.s) + '</p>';
