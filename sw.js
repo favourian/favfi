@@ -1,5 +1,5 @@
 /* FavFI offline cache. Newest copy from the network when online, saved copy when not. */
-const CACHE = "favfi-e205156142";
+const CACHE = "favfi-107f777a59";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE).catch(() => {})).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("favfi-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
