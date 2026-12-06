@@ -1271,6 +1271,7 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
     personal: ["#fff0c9", "#ffdc8a", '<circle cx="18" cy="18" r="10" fill="#ffd36a"/><ellipse class="fi-bl" cx="14.4" cy="16" rx="1.2" ry="1.7" fill="#6b4a1e"/><ellipse class="fi-bl" cx="21.6" cy="16" rx="1.2" ry="1.7" fill="#6b4a1e"/><path d="M13.4 20.2q4.6 4.2 9.2 0" stroke="#6b4a1e" stroke-width="1.7" stroke-linecap="round" fill="none"/><circle cx="11.6" cy="20" r="1.7" fill="#ff9b8a" opacity=".5"/><circle cx="24.4" cy="20" r="1.7" fill="#ff9b8a" opacity=".5"/>'],
     transport: ["#d9ecff", "#b5d6f7", '<ellipse class="fi-pl" cx="18" cy="29.4" rx="5" ry="1.4" fill="#000" opacity=".12"/><g class="fi-bob"><path d="M18 28.6c-5.2-5.8-8.2-9.2-8.2-13.4a8.2 8.2 0 0 1 16.4 0c0 4.2-3 7.6-8.2 13.4z" fill="#4f8fe8"/><circle cx="18" cy="15.4" r="3.3" fill="#fff"/></g>'],
     student: ["#e7e2ff", "#cbc2f6", '<path d="M18 8.5L5 14.8 18 21l13-6.2z" fill="#3b3b6d"/><path d="M11 18.2v4.6c0 1.7 3.2 3.4 7 3.4s7-1.7 7-3.4v-4.6L18 22.4z" fill="#5a5aa6"/><g class="fi-sw" style="transform-origin:29.4px 15.6px"><path d="M29.4 15.6v7.2" stroke="#ffc247" stroke-width="1.5" stroke-linecap="round"/><circle cx="29.4" cy="24" r="1.8" fill="#ffc247"/></g>'],
+    insurance: ["#d8f4ec", "#aee3d2", '<path class="fi-pl" d="M18 6.5l9 3.2v7.4c0 5.6-3.8 9.6-9 12-5.2-2.4-9-6.4-9-12V9.7z" fill="#38b59b"/><path d="M18 9.6l6.2 2.2v5.3c0 4-2.5 7-6.2 8.9z" fill="#5fcdb3"/><path d="M13.6 17.6l3.3 3.3 5.6-6" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'],
     other: ["#ecf2e6", "#d1dfc6", '<circle class="fi-up2" cx="15" cy="10.5" r="3.2" fill="#ffd45e"/><rect x="6.5" y="11.5" width="23" height="16.5" rx="4.2" fill="#86a885"/><path d="M6.5 15.8q0-4.3 4.3-4.3h14.4v4.3z" fill="#6c8c6b"/><rect x="21" y="17.8" width="10" height="6.4" rx="3.2" fill="#eef4e9"/><circle cx="24.4" cy="21" r="1.3" fill="#86a885"/>'],
     debt: ["#ffe3d3", "#ffc4a6", '<rect x="6" y="9.5" width="24" height="17" rx="3.8" fill="#ff8a65"/><rect x="6" y="14" width="24" height="3.8" fill="#7a3b2b" opacity=".55"/><rect x="9.6" y="21.4" width="7.5" height="2.2" rx="1.1" fill="#fff" opacity=".9"/><rect class="fi-sl" x="-10" y="6" width="5" height="24" fill="#fff" opacity=".4" transform="rotate(20 18 18)"/>'],
     savings: ["#ffe2ef", "#ffc6df", '<circle class="fi-drop" cx="16" cy="7.4" r="3" fill="#ffd45e"/><ellipse cx="17" cy="21.4" rx="10.4" ry="7.6" fill="#ff9ec4"/><path d="M21.6 15.4l3.2-3.8.7 5.4z" fill="#ff7fb0"/><ellipse cx="27" cy="22" rx="3.2" ry="2.7" fill="#ff7fb0"/><circle cx="26.2" cy="22" r=".6" fill="#8e2f5e"/><circle cx="28.2" cy="22" r=".6" fill="#8e2f5e"/><circle cx="23" cy="18.8" r="1.1" fill="#5b2a45"/><rect x="11" y="26" width="3.2" height="3.6" rx="1.3" fill="#ff7fb0"/><rect x="19.6" y="26" width="3.2" height="3.6" rx="1.3" fill="#ff7fb0"/><rect x="12.6" y="14.4" width="6.4" height="1.7" rx=".85" fill="#c95b8c"/>'],
@@ -1330,8 +1331,8 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
   document.head.appendChild(css);
 
   /* ---------- swap the plain line icons for their illustrated version ---------- */
-  var CATS = ["housing", "food", "transport", "car", "student loans", "subscriptions", "utilities", "health", "personal", "other"];
-  var CATKEY = { housing: "housing", food: "food", transport: "transport", car: "car", "student loans": "student", subscriptions: "subscriptions", utilities: "utilities", health: "health", personal: "personal", other: "other" };
+  var CATS = ["housing", "food", "transport", "car", "student loans", "subscriptions", "utilities", "health", "personal", "insurance", "other"];
+  var CATKEY = { housing: "housing", food: "food", transport: "transport", car: "car", "student loans": "student", subscriptions: "subscriptions", utilities: "utilities", health: "health", personal: "personal", insurance: "insurance", other: "other" };
   function lname(s) { var m = (s.getAttribute("class") || "").match(/lucide-([a-z0-9-]+)/); return m ? m[1] : null; }
   function textAround(s) {
     var e = s;
@@ -1360,7 +1361,7 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
       return category(s, c) || (/income/.test(c) ? "income" : "other");
     },
     "trending-up": function (c, s) { return /net worth/.test(c) ? (/text-destructive/.test(s.getAttribute("class") || "") ? "networthdown" : "networth") : /monthly income/.test(c) ? "income" : /momentum/.test(c) ? "momentum" : "networth"; },
-    "trending-down": function (c, s) { return /net worth/.test(c) ? "networthdown" : /disposable/.test(c) ? "disposable" : /interest/.test(c) ? "interest" : /monthly expenses/.test(c) ? "expenses" : "expenses"; },
+    "trending-down": function (c, s) { return /path forward|projected debt/.test(c) ? "route" : /net worth/.test(c) ? "networthdown" : /disposable/.test(c) ? "disposable" : /interest/.test(c) ? "interest" : /monthly expenses/.test(c) ? "expenses" : "expenses"; },
     "sparkles": function (c) { return /disposable/.test(c) ? "disposable" : /strategy|avalanche|snowball/.test(c) ? "sparkles" : null; },
     "house": function (c, s) { return /household|invite/.test(c) && !s.closest(".fv-row") ? "home" : "housing"; },
     "car": function () { return "car"; }, "coffee": function (c, s) { return category(s, c) || "food"; },
@@ -1421,6 +1422,191 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
   if (document.body) boot(); else document.addEventListener("DOMContentLoaded", boot);
 
   window.FavFIIcons = { html: html, keys: Object.keys(SET), scan: scan };
+})();
+
+</script>
+<script>
+/* FavFI charts: "Where it goes" and "Debt Overview" get the same warmth as the icons.
+   Category colours match their icons, slices have rounded corners and can be tapped (the middle tells you
+   what you picked), bars grow in when you reach them, and each debt shows its rate. */
+(function () {
+  "use strict";
+  if (window.FavFICharts) return;
+  var PAL = {
+    housing: ["#ffb27a", "#f08a5d"], car: ["#86bcf7", "#4f8fe8"], food: ["#ff9a9a", "#ff5c5c"], utilities: ["#ffdd73", "#ffb300"],
+    subscriptions: ["#b9a6ff", "#7a5af5"], health: ["#ffa6bb", "#ff5c7c"], personal: ["#ffdc92", "#f2b84b"], transport: ["#96c9f8", "#5ba2e6"],
+    student: ["#b3aaf0", "#7f73d6"], insurance: ["#7fd6c4", "#38b59b"], other: ["#b2cba9", "#6c8c6b"]
+  };
+  var ORDER = ["housing", "car", "food", "utilities", "subscriptions", "health", "personal", "transport", "student", "insurance", "other"];
+  function catKey(name) {
+    var n = (name || "").toLowerCase();
+    if (/student/.test(n)) return "student";
+    for (var i = 0; i < ORDER.length; i++) if (n.indexOf(ORDER[i]) > -1) return ORDER[i];
+    return "other";
+  }
+  function money(t) { return (t || "").trim(); }
+  function num(t) { return parseFloat(String(t).replace(/[^0-9.\-]/g, "")) || 0; }
+  function hexMix(c, amt) { /* lighten an rgb()/hex colour toward white */
+    var m = String(c).match(/\d+(\.\d+)?/g); if (!m || m.length < 3) return c;
+    var r = +m[0], g = +m[1], b = +m[2];
+    return "rgb(" + Math.round(r + (255 - r) * amt) + "," + Math.round(g + (255 - g) * amt) + "," + Math.round(b + (255 - b) * amt) + ")";
+  }
+  function ico(key, size) { return window.FavFIIcons ? FavFIIcons.html(key, size) : ""; }
+
+  var css = document.createElement("style");
+  css.id = "fv-charts";
+  css.textContent =
+    ".fc-track{height:10px!important}" +
+    ".fc-fill{position:relative;overflow:hidden;transform-origin:left center;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 1px 4px rgba(0,0,0,.08)}" +
+    ".fc-fill:not(.fc-in){transform:scaleX(0)}.fc-fill.fc-in{animation:fcGrow .9s cubic-bezier(.2,.85,.25,1) both}" +
+    ".fc-fill::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-130%);animation:fcSheen 6s ease-in-out 1.4s infinite}" +
+    "@keyframes fcGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes fcSheen{0%,60%{transform:translateX(-130%)}100%{transform:translateX(130%)}}" +
+    ".fc-badge{display:inline-flex;flex:none}.fc-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+    ".fc-pct{font-size:11px;font-weight:600;color:hsl(var(--muted-foreground));background:hsl(var(--muted)/.7);padding:1px 7px;border-radius:999px;flex:none}" +
+    ".fc-chip{font-size:10.5px;font-weight:600;letter-spacing:.01em;padding:2px 8px;border-radius:999px;flex:none;display:inline-flex;align-items:center;gap:4px;background:#eaf3ec;color:#2f7a52}" +
+    ".fc-chip.hot{background:#ffe9d6;color:#b4571f}.fc-chip.mid{background:#fff3d1;color:#946a0a}" +
+    ".fc-debt .flex.justify-between.items-center.text-sm>div:first-child{min-width:0;flex:1 1 auto}.fc-debt .flex.justify-between.items-center.text-sm>div:last-child{flex:none;margin-left:10px}" +
+    ".fc-row{border-radius:14px;transition:background .2s ease,transform .2s ease;cursor:pointer;margin-left:-8px;margin-right:-8px;padding:6px 8px}" +
+    ".fc-row.fc-on{background:hsl(var(--muted)/.55)}.fc-row.fc-off{opacity:.55}" +
+    ".fv-donut .recharts-sector{cursor:pointer;transition:transform .28s cubic-bezier(.2,.9,.3,1.2),opacity .25s ease,filter .25s ease;stroke-linejoin:round}" +
+    ".fv-donut .recharts-sector.fc-on{transform:scale(1.06);filter:drop-shadow(0 6px 14px rgba(0,0,0,.22))!important}.fv-donut .recharts-sector.fc-off{opacity:.38}" +
+    ".fc-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:none;opacity:0;transform:scale(.92);transition:opacity .22s ease,transform .28s cubic-bezier(.2,.9,.3,1.2)}" +
+    ".fc-active .fc-center{opacity:1;transform:none}.fc-active>div:not(.recharts-responsive-container):not(.fc-center){opacity:0!important;transition:opacity .15s}" +
+    ".fc-center b{font:600 21px/1.1 var(--font-serif,Georgia,serif);color:hsl(var(--foreground))}.fc-center small{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:hsl(var(--muted-foreground))}" +
+    "html.fv-calm .fc-fill,html.fv-calm .fc-fill::after{animation:none!important}html.fv-calm .fc-fill{transform:none!important}" +
+    "@media(prefers-reduced-motion:reduce){.fc-fill,.fc-fill::after{animation:none!important}.fc-fill{transform:none!important}}";
+  document.head.appendChild(css);
+
+  var io = "IntersectionObserver" in window ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { var f = e.target.querySelector(".fc-fill"); if (f) f.classList.add("fc-in"); io.unobserve(e.target); } });
+  }, { threshold: 0.2 }) : null;
+  var ST = new WeakMap(), debts = null, debtsAt = 0;
+
+  function rows(card) {
+    var out = [], list = card.querySelectorAll("div.space-y-1\\.5");
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i], dot = r.querySelector("span.w-2.h-2.rounded-full"), bar = r.querySelector(".h-2 > div");
+      if (!dot || !bar) continue;
+      var nameEl = dot.nextElementSibling; if (!nameEl) continue;
+      out.push({ el: r, dot: dot, nameEl: nameEl, name: nameEl.textContent.trim(), fill: bar, track: bar.parentElement, color: dot.style.backgroundColor, amount: money((r.querySelector("span.tabular-nums,.tabular-nums span,.text-muted-foreground") || {}).textContent) });
+    }
+    return out;
+  }
+  function amountOf(r) {
+    var spans = r.el.querySelectorAll("div.flex > span,div.flex > div > span");
+    for (var i = 0; i < spans.length; i++) { var t = spans[i].textContent; if (/\$/.test(t)) return t.trim(); }
+    return "";
+  }
+  function styleBar(r, c1, c2, i) {
+    r.fill.style.backgroundColor = c1; r.fill.style.backgroundImage = "linear-gradient(90deg," + c1 + "," + c2 + ")";
+    if (!r.fill.classList.contains("fc-fill")) {
+      r.fill.classList.add("fc-fill"); r.fill.style.animationDelay = (i * 0.08) + "s"; r.track.classList.add("fc-track");
+      if (io) io.observe(r.track); else r.fill.classList.add("fc-in");
+    }
+  }
+  function badge(r, key, size) {
+    if (r.el.getAttribute("data-fcb")) return;
+    r.el.setAttribute("data-fcb", key);
+    var w = document.createElement("span"); w.className = "fc-badge"; w.innerHTML = ico(key, size);
+    r.dot.parentNode.insertBefore(w, r.dot); r.dot.classList.add("fi-gone"); r.nameEl.classList.add("fc-name");
+  }
+
+  /* ---------------- Where it goes ---------------- */
+  function donut(card) {
+    var wrap = card.querySelector(".fv-donut .relative.h-52"); if (!wrap) return;
+    var svg = wrap.querySelector("svg.recharts-surface"), paths = svg ? svg.querySelectorAll("path.recharts-sector") : [];
+    var rs = rows(card); if (!paths.length || rs.length !== paths.length) return;
+    var total = 0, vals = rs.map(function (r) { var v = num(amountOf(r)); total += v; return v; });
+    var sig = rs.map(function (r, i) { return r.name + vals[i]; }).join("|") + paths.length;
+    var st = ST.get(card) || { active: -1 }; ST.set(card, st);
+    var defs = svg.querySelector("defs") || svg.insertBefore(document.createElementNS("http://www.w3.org/2000/svg", "defs"), svg.firstChild);
+    var center = wrap.querySelector(".fc-center");
+    if (!center) { center = document.createElement("div"); center.className = "fc-center"; wrap.appendChild(center); }
+    rs.forEach(function (r, i) {
+      var key = catKey(r.name), p = PAL[key], id = "fvc-" + key + "-" + i, path = paths[i];
+      if (!svg.querySelector("#" + id)) {
+        var g = document.createElementNS("http://www.w3.org/2000/svg", "linearGradient");
+        g.id = id; g.setAttribute("x1", "0"); g.setAttribute("y1", "0"); g.setAttribute("x2", "1"); g.setAttribute("y2", "1");
+        g.innerHTML = '<stop offset="0" stop-color="' + p[0] + '"/><stop offset="1" stop-color="' + p[1] + '"/>';
+        defs.appendChild(g);
+      }
+      if (path.getAttribute("fill") !== "url(#" + id + ")") {
+        path.setAttribute("fill", "url(#" + id + ")"); path.setAttribute("opacity", "1");
+        path.style.stroke = "url(#" + id + ")"; path.style.strokeWidth = "6px"; path.style.strokeLinejoin = "round";
+        path.style.transformOrigin = (path.getAttribute("cx") || 117.5) + "px " + (path.getAttribute("cy") || 117.5) + "px";
+      }
+      path.setAttribute("data-fc", i);
+      badge(r, key, 28); styleBar(r, p[0], p[1], i);
+      if (!r.el.querySelector(".fc-pct") && total > 0) {
+        var pc = document.createElement("span"); pc.className = "fc-pct"; pc.textContent = Math.round(vals[i] / total * 100) + "%";
+        r.nameEl.parentNode.appendChild(pc);
+      }
+      r.el.classList.add("fc-row"); r.el.setAttribute("data-fc", i);
+    });
+    if (st.sig !== sig) { st.sig = sig; st.active = -1; }
+    function show(i) {
+      st.active = i; clearTimeout(st.t);
+      wrap.classList.toggle("fc-active", i > -1);
+      paths.forEach(function (p, k) { p.classList.toggle("fc-on", k === i); p.classList.toggle("fc-off", i > -1 && k !== i); });
+      rs.forEach(function (r, k) { r.el.classList.toggle("fc-on", k === i); r.el.classList.toggle("fc-off", i > -1 && k !== i); });
+      if (i > -1) {
+        var key = catKey(rs[i].name);
+        center.innerHTML = ico(key, 34) + "<b>" + amountOf(rs[i]) + "</b><small>" + rs[i].name + " · " + Math.round(vals[i] / total * 100) + "%</small>";
+        st.t = setTimeout(function () { show(-1); }, 6000);
+      }
+    }
+    if (!st.bound) {
+      st.bound = true;
+      card.addEventListener("click", function (e) {
+        var t = e.target.closest && e.target.closest("[data-fc]"); if (!t || !card.contains(t)) { if (st.active > -1 && !(e.target.closest && e.target.closest("a,button"))) show(-1); return; }
+        var i = +t.getAttribute("data-fc"); show(st.active === i ? -1 : i);
+      });
+      wrap.addEventListener("mouseover", function (e) { var t = e.target.closest && e.target.closest("path[data-fc]"); if (t && matchMedia("(hover:hover)").matches) show(+t.getAttribute("data-fc")); });
+      wrap.addEventListener("mouseleave", function () { if (matchMedia("(hover:hover)").matches) show(-1); });
+    }
+    st.show = show; st.n = rs.length;
+    if (st.active > -1) show(st.active);
+  }
+
+  /* ---------------- Debt Overview ---------------- */
+  function loadDebts() {
+    if (Date.now() - debtsAt < 3000) return; debtsAt = Date.now();
+    try { fetch("/api/credit-cards").then(function (r) { return r.json(); }).then(function (d) { debts = d || []; scan(); }).catch(function () {}); } catch (e) {}
+  }
+  function debt(card) {
+    var rs = rows(card); if (!rs.length) return;
+    card.classList.add("fc-debt"); loadDebts();
+    var maxApr = -1;
+    if (debts) debts.forEach(function (d) { if (+d.apr > maxApr) maxApr = +d.apr; });
+    rs.forEach(function (r, i) {
+      badge(r, "debt", 28); styleBar(r, r.color, hexMix(r.color, 0.42), i);
+      var d = debts && debts.filter(function (x) { return (x.name || "").trim() === r.name; })[0];
+      if (d && !r.el.querySelector(".fc-chip")) {
+        var apr = +d.apr || 0, c = document.createElement("span");
+        c.className = "fc-chip" + (apr >= 20 || (apr === maxApr && apr > 8) ? " hot" : apr >= 10 ? " mid" : "");
+        c.innerHTML = (apr === maxApr && apr > 8 ? ico("flame", 16) : "") + (Math.round(apr * 10) / 10) + "% APR";
+        c.title = apr === maxApr && apr > 8 ? "Highest rate: the avalanche method targets this one first" : "Interest rate";
+        r.nameEl.parentNode.appendChild(c);
+      }
+    });
+  }
+
+  function scan() {
+    try {
+      var hs = document.querySelectorAll("main h3");
+      for (var i = 0; i < hs.length; i++) {
+        var t = hs[i].textContent.trim();
+        if (t !== "Where it goes" && t !== "Debt Overview") continue;
+        var card = hs[i].closest(".bg-card"); if (!card) continue;
+        if (t === "Where it goes") donut(card); else debt(card);
+      }
+    } catch (e) {}
+  }
+  var q = 0;
+  function queue() { if (!q) q = setTimeout(function () { q = 0; scan(); }, 160); }
+  function boot() { new MutationObserver(queue).observe(document.body, { childList: true, subtree: true }); setInterval(scan, 1800); scan(); }
+  if (document.body) boot(); else document.addEventListener("DOMContentLoaded", boot);
+  window.FavFICharts = { scan: scan };
 })();
 
 </script>
