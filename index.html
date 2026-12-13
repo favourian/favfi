@@ -2262,7 +2262,7 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
   var root = document.documentElement, open = false, idle = 0, mode = 0, tx = 0, ty = 0, probe;
   var SEL = ["nav.md\\:hidden", ".fv-bell", "#favfi-backup-fab", "#fv-qa"];
   var RAILSEL = "nav.md\\:hidden,.fv-bell,#favfi-backup-fab,#fv-qa";
-  var P = "html.fv-rail.fv-cover";
+  var P = "html.fv-rail.fv-rm.fv-rm";
   function group(pre, extra) { return SEL.map(function (s) { return pre + " " + s + (extra || ""); }).join(","); }
 
   var css = document.createElement("style");
@@ -2275,7 +2275,10 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
     P + ".fv-rail-open .fv-bell{transition-delay:0s!important}" + P + ".fv-rail-open #favfi-backup-fab{transition-delay:.03s!important}" +
     P + ".fv-rail-open nav.md\\:hidden{transition-delay:.05s!important}" + P + ".fv-rail-open #fv-qa{transition-delay:.09s!important}" +
     /* content takes the whole width up to the system's safe area */
-    P + " main," + P + " div.shrink-0.relative.z-10{padding-right:max(16px,var(--fv-r))!important;padding-left:max(16px,env(safe-area-inset-left,0px))!important}" +
+    P + " main," + P + " div.shrink-0.relative.z-10{padding-right:max(16px,var(--fv-r))!important}" +
+    "html.fv-rail.fv-cover main,html.fv-rail.fv-cover div.shrink-0.relative.z-10{padding-left:max(16px,env(safe-area-inset-left,0px))!important}" +
+    /* sideways on the inner screen: the header keeps clear of the system status area, the cards below it use the full width */
+    "html.fv-rail.fv-rm.fv-mid.fv-mid main{padding-right:16px!important}" +
     P + " main{padding-bottom:calc(var(--fv-b) + 28px)!important}" +
     P + " .fv-toast{bottom:calc(var(--fv-b) + 14px)!important}" +
     /* the handle: a quiet grip on the edge */
@@ -2298,7 +2301,16 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
   scrim.id = "fv-edge-scrim";
   document.body.appendChild(scrim); document.body.appendChild(edge);
 
-  function cover() { return root.classList.contains("fv-cover") && root.classList.contains("fv-rail"); }
+  function cover() { return root.classList.contains("fv-rm"); }
+  /* hide-the-rail mode: the compact outer screen, and the inner screen held sideways */
+  function sync() {
+    var rail = root.classList.contains("fv-rail");
+    var on = rail && (root.classList.contains("fv-cover") || (root.classList.contains("fv-mid") && innerWidth >= 640 && innerWidth / Math.max(1, innerHeight) >= 1.1));
+    if (on !== root.classList.contains("fv-rm")) root.classList.toggle("fv-rm", on);
+    if (!on && open) set(false);
+  }
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["class"] });
+  window.addEventListener("resize", sync); window.addEventListener("orientationchange", sync);
   function inset() {
     if (!probe) { probe = document.createElement("div"); probe.style.cssText = "position:fixed;left:-9999px;top:0;height:0;visibility:hidden;width:var(--fv-r)"; document.body.appendChild(probe); }
     return probe.offsetWidth || 0;
@@ -2312,6 +2324,7 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
     try { if (v && navigator.vibrate) navigator.vibrate(8); } catch (e) {}
   }
 
+  sync();
   edge.addEventListener("click", function () { set(true); });
   scrim.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); set(false); });
   scrim.addEventListener("touchstart", function (e) { e.preventDefault(); set(false); }, { passive: false });
