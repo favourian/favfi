@@ -2170,6 +2170,64 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
 
 </script>
 <script>
+/* Landscape: use the width. Two balanced columns for card pages, tighter header. */
+(function () {
+  "use strict";
+  var ROUTES = { "/": 1, "": 1, "/payoff-plan": 1, "/shared": 1 };
+  var MQ = "(min-aspect-ratio:11/10) and (min-width:640px)";
+  var css = "@media " + MQ + "{" +
+    "html.fl-on .fl-cols{display:block!important;column-count:2;column-gap:24px}" +
+    "html.fl-on .fl-cols>*{margin:0 0 24px 0!important;break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid}" +
+    "html.fl-on .fl-cols>.fl-span{column-span:all}" +
+    "html.fl-on.fv-rail main,html.fl-on.fv-rail div.shrink-0.relative.z-10{padding-left:max(24px,env(safe-area-inset-left,0px))!important}" +
+    "html.fl-on.fv-mid main,html.fl-on.fv-mid div.shrink-0.relative.z-10{padding-left:max(24px,env(safe-area-inset-left,0px))!important}" +
+    "html.fl-on .bg-primary.rounded-3xl>.relative.z-10{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)!important}html.fl-on .bg-primary.rounded-3xl>.relative.z-10>.grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}html.fl-on .bg-primary.rounded-3xl{padding:22px!important}html.fl-on .fh-scene{width:120px;height:96px}" +
+    "}" +
+    "@media " + MQ + " and (max-height:640px){" +
+    "html.fl-on .page-title{font-size:clamp(26px,4.6vw,34px)!important;line-height:1.08!important}" +
+    "html.fl-on div.shrink-0.relative.z-10 header{padding-top:6px!important;padding-bottom:0!important}" +
+    "html.fl-on div.shrink-0.relative.z-10 header p{font-size:14px!important;margin-top:2px!important}" +
+    "html.fl-on main>div>div[class*=pt-6],html.fl-on main>div>div[class*=pt-8],html.fl-on main>div[class*=pt-6],html.fl-on main>div[class*=pt-8]{padding-top:14px!important}" +
+    "}" +
+    "@media print{.fl-cols{column-count:auto!important;display:block!important}}";
+  var st = document.createElement("style"); st.id = "fl-css"; st.textContent = css; document.head.appendChild(st);
+
+  var mq = matchMedia(MQ);
+  function container() {
+    var m = document.querySelector("main"); if (!m) return null;
+    var c = m.children[0]; if (!c) return null;
+    var g = 0; while (c && c.children.length === 1 && g++ < 4) c = c.children[0];
+    return c && c.children.length > 1 ? c : null;
+  }
+  function route() { return (location.hash || "#/").replace(/^#/, "").split("?")[0].replace(/\/$/, ""); }
+  var lastC = null;
+  function run() {
+    var on = mq.matches && (document.documentElement.classList.contains("fv-mid") || document.documentElement.classList.contains("fv-wide"));
+    document.documentElement.classList.toggle("fl-on", on);
+    var c = container();
+    if (lastC && lastC !== c) lastC.classList.remove("fl-cols");
+    lastC = c;
+    if (!c) return;
+    var want = on && !!ROUTES[route()] && !c.closest("[data-fv-nocols]");
+    c.classList.toggle("fl-cols", want);
+    if (!want) return;
+    [].forEach.call(c.children, function (el, i) {
+      if (el.getAttribute("data-fls")) { el.classList.add("fl-span"); return; }
+      var h = el.getBoundingClientRect().height;
+      var hero = el.classList.contains("bg-primary") || el.querySelector(":scope > .bg-primary.rounded-3xl") || /Debt free by/.test((el.textContent || "").slice(0, 40));
+      if (h > 0 && (h < 80 || hero)) { el.setAttribute("data-fls", "1"); el.classList.add("fl-span"); }
+    });
+  }
+  var q = 0;
+  function sched() { if (q) return; q = setTimeout(function () { q = 0; try { run(); } catch (e) {} }, 140); }
+  new MutationObserver(sched).observe(document.documentElement, { childList: true, subtree: true });
+  addEventListener("hashchange", sched); addEventListener("resize", sched);
+  if (mq.addEventListener) mq.addEventListener("change", sched);
+  setInterval(run, 1500); sched();
+})();
+
+</script>
+<script>
 /* FavFI side controls on the compact outer screen: tucked away so content gets the whole width,
    brought back with an edge swipe (or a tap on the little handle). Only active in the cover pose with the rail on. */
 (function () {
