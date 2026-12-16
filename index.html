@@ -2262,6 +2262,95 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
 
 </script>
 <script>
+/* Wealth tab: same look as the other tabs (icon badges, calm cards, header clear of the status bar, landscape columns) */
+(function () {
+  "use strict";
+  var TOP = "max(16px,calc(env(safe-area-inset-top) + 10px))";
+  var css =
+    "#fv-wealth{max-width:none!important;padding-top:" + TOP + "!important;padding-bottom:32px!important}" +
+    "#fv-wealth h1{font-size:clamp(30px,5vw,38px)!important;margin:2px 0 4px!important;padding-right:100px}" +
+    "#fv-wealth .sub{font-size:15px!important;margin:0 0 16px!important;padding-right:100px}" +
+    ".fw-eye{top:calc(" + TOP + " + 2px)!important;right:0!important}" +
+    /* cards: calm, same as app cards — no tilt gloss */
+    ".fw-card{transform:none!important;will-change:auto!important;touch-action:auto!important;box-shadow:0 1px 2px rgba(70,50,20,.05),0 8px 28px rgba(70,50,20,.07)!important}.fw-card::after,.fw-card::before{display:none!important}" +
+    ".fw-card h2.fw-h{display:flex;align-items:center;gap:12px;margin:0 0 6px;font-size:20px}.fw-card h2.fw-h .fi-ico{flex:none}" +
+    ".fw-nba{display:grid!important;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center}.fw-nba>.fw-nbi{grid-row:1/3;grid-column:1}.fw-nba>small,.fw-nba>p{grid-column:2}.fw-nba>p{margin-top:2px!important}" +
+    ".fw-tabs{display:flex!important;width:max-content;max-width:100%;padding:4px!important;gap:2px!important;box-shadow:inset 0 0 0 1px hsl(var(--border)/.5)}.fw-tabs button[aria-selected=true]{box-shadow:0 1px 3px rgba(60,45,20,.16),0 0 0 1px hsl(var(--border)/.4)!important}" +
+    "@media (min-aspect-ratio:11/10) and (min-width:640px){" +
+    "html.fl-on #fv-wealth{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;row-gap:0;grid-auto-rows:8px;grid-auto-flow:row dense;align-items:start}" +
+    "html.fl-on #fv-wealth>*{grid-column:1/-1;min-width:0}" +
+    "html.fl-on #fv-wealth>div:not([class]){display:contents}" +
+    "html.fl-on #fv-wealth .fw-g{grid-column:auto;margin:0!important;height:auto!important;grid-row-end:span 20;align-self:start}" +
+    "html.fl-on #fv-wealth .fw-g.fw-s{grid-column:1/-1}" +
+    "html.fl-on #fv-wealth>.fw-hd{grid-row-end:span 2}" +
+    "html.fl-on #fv-wealth>.fw-nba{margin-bottom:14px!important}html.fl-on #fv-wealth>.fw-tabs{margin:2px 0 18px!important}" +
+    "html.fl-on #fv-wealth .fw-card{padding:20px}html.fl-on #fv-wealth .fw-big b{font-size:38px}" +
+    "html.fl-on #fv-wealth .fw-grid{grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}" +
+    "html.fl-on #fv-wealth .fw-cols{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}" +
+    "}" +
+    "@media (min-aspect-ratio:11/10) and (min-width:640px) and (max-height:640px){html.fl-on #fv-wealth{padding-top:10px!important}html.fl-on .fw-eye{top:12px!important}html.fl-on #fv-wealth h1{font-size:30px!important;margin:0 0 2px!important}html.fl-on #fv-wealth .sub{margin-bottom:10px!important;font-size:14px!important}}" +
+    "@media print{#fv-wealth{display:block!important}#fv-wealth>div:not([class]){display:block!important}.fw-g{grid-row-end:auto!important}}";
+  var st = document.createElement("style"); st.id = "fw-co"; st.textContent = css; document.head.appendChild(st);
+
+  var MAP = [
+    [/tax profile/i, "income"], [/estimate/i, "disposable"], [/ladder/i, "route"], [/lower your tax/i, "bulb"],
+    [/401\(k\)/i, "whatif"], [/paycheck/i, "income"], [/roth/i, "savings"], [/how these/i, "bulb"],
+    [/take it further/i, "sparkles"], [/debt or invest/i, "debt"], [/year in review/i, "calendar"],
+    [/home screen/i, "home"], [/goal|plant/i, "goal"], [/emergency/i, "savings"], [/life insurance|protection/i, "insurance"],
+    [/giving planner/i, "sparkles"], [/vehicles|foundation/i, "users"], [/calendar/i, "calendar"], [/ten years/i, "momentum"]
+  ];
+  function keyFor(t) { for (var i = 0; i < MAP.length; i++) if (MAP[i][0].test(t)) return MAP[i][1]; return "sparkles"; }
+  function badge(k, n) {
+    var F = window.FavFIIcons; if (!F) return null;
+    var sp = document.createElement("span"); sp.innerHTML = F.html(k, n); var e = sp.firstChild;
+    if (e && e.style) e.style.setProperty("--d", "-" + (Math.random() * 3).toFixed(2) + "s"); return e;
+  }
+  var ro = window.ResizeObserver ? new ResizeObserver(function (es) {
+    es.forEach(function (en) { try { var t = en.target, h = t.getBoundingClientRect().height, m = 24;
+      if (t.classList.contains("fw-hd")) { var cs = getComputedStyle(t); m = (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0); }
+      if (h) { t.__fws = "span " + Math.ceil((h + m) / 8); if (t.style.gridRowEnd !== t.__fws) t.style.gridRowEnd = t.__fws; } } catch (e) { console.log("FWERR " + e.message); } });
+  }) : null;
+  var sm = new MutationObserver(function (ms) { ms.forEach(function (m) { var t = m.target; if (t.__fws && t.style.gridRowEnd !== t.__fws) t.style.gridRowEnd = t.__fws; }); });
+  function watch(el) { if (ro && !el.__fwro) { el.__fwro = 1; ro.observe(el); sm.observe(el, { attributes: true, attributeFilter: ["style"] }); } }
+  var busy = 0;
+  function run() {
+    busy = 0;
+    try {
+      var w = document.getElementById("fv-wealth"); if (!w) return;
+      /* icon badges */
+      var hs = w.querySelectorAll(".fw-card > h2:not(.fw-h)");
+      for (var i = 0; i < hs.length; i++) {
+        var h = hs[i], b = badge(keyFor(h.textContent), 34); if (!b) break;
+        h.classList.add("fw-h"); h.insertBefore(b, h.firstChild);
+        var t = document.createElement("span"); t.style.minWidth = "0";
+        while (b.nextSibling) t.appendChild(b.nextSibling); h.appendChild(t);
+      }
+      var nba = w.querySelector(":scope > .fw-nba:not([data-fwn])");
+      if (nba) { var nb = badge("bulb", 40); if (nb) { nb.classList.add("fw-nbi"); nba.insertBefore(nb, nba.firstChild); nba.setAttribute("data-fwn", "1"); } }
+      /* grid items */
+      var items = [], kids = w.children;
+      for (var j = 0; j < kids.length; j++) {
+        var c = kids[j];
+        if (c.tagName === "H1" || c.classList.contains("sub") || c.classList.contains("fw-nba") || c.classList.contains("fw-tabs") || c.classList.contains("fw-eye")) {
+          if (!c.classList.contains("fw-eye")) { c.classList.add("fw-hd"); watch(c); }
+          continue;
+        }
+        if (c.tagName === "DIV" && !c.className) { for (var q = 0; q < c.children.length; q++) items.push(c.children[q]); } else items.push(c);
+      }
+      items.forEach(function (el) {
+        el.classList.add("fw-g");
+        if (el.classList.contains("fw-ft") || el.tagName === "P") el.classList.add("fw-s");
+        watch(el);
+      });
+    } catch (e) {}
+  }
+  function q() { if (!busy) busy = setTimeout(run, 120); }
+  function boot() { new MutationObserver(q).observe(document.body, { childList: true, subtree: true }); setInterval(run, 2000); run(); }
+  if (document.body) boot(); else document.addEventListener("DOMContentLoaded", boot);
+})();
+
+</script>
+<script>
 /* FavFI side controls on the compact outer screen: tucked away so content gets the whole width,
    brought back with an edge swipe (or a tap on the little handle). Only active in the cover pose with the rail on. */
 (function () {
