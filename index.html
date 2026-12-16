@@ -2293,7 +2293,7 @@ div.mt-2.opacity-30,nav.fixed img,nav.fixed span.inline-block{will-change:transf
   var st = document.createElement("style"); st.id = "fw-co"; st.textContent = css; document.head.appendChild(st);
 
   var MAP = [
-    [/tax profile/i, "income"], [/estimate/i, "disposable"], [/ladder/i, "route"], [/lower your tax/i, "bulb"],
+    [/tax profile/i, "income"], [/estimate/i, "disposable"], [/ladder/i, "flame"], [/lower your tax/i, "bulb"],
     [/401\(k\)/i, "whatif"], [/paycheck/i, "income"], [/roth/i, "savings"], [/how these/i, "bulb"],
     [/take it further/i, "sparkles"], [/debt or invest/i, "debt"], [/year in review/i, "calendar"],
     [/home screen/i, "home"], [/goal|plant/i, "goal"], [/emergency/i, "savings"], [/life insurance|protection/i, "insurance"],
@@ -3219,7 +3219,7 @@ var FavFIEngine = (function () {
     var base = estimate(p), out = [];
     var k401Max = LIM.k401 + (p.age50 ? LIM.k401Catch : 0);
     var cur = Math.max(0, +p.k401Pre || 0);
-    if (cur < k401Max) {
+    if (cur < k401Max && !p.no401k) {
       var q = Object.assign({}, p, { k401Pre: k401Max }), e = estimate(q), add = k401Max - cur;
       out.push({ id: "k401", title: "Max out pre-tax 401(k)", add: add, saves: base.total - e.total, cost: add - (base.total - e.total),
         why: "Pre-tax 401(k) contributions come out before income tax, so they shrink the income you're taxed on. Your take-home drops by less than the amount you contribute, because part of it is tax you would have paid anyway. 401(k) contributions do not reduce Social Security and Medicare tax.",
@@ -3300,7 +3300,7 @@ var FavFIEngine = (function () {
     var w = {}; try { w = window.FavFIData.getWealth() || {}; } catch (e) {}
     var d = data(), prof = d && d.profile && d.profile[0];
     W = Object.assign({ fs: "single", salary: prof ? prof.annualSalary : 0, bonus: 0, k401Pre: 0, k401Roth: 0, hsaEligible: false, hsaFamily: false, hsa: 0,
-      matchPct: 0, rothIra: 0, contract: false, ftSalary: 0, ftBonus: 0, ftK401Pct: 0, ftMatchPct: 0, ftHsa: 0, ctHealth: 0, ftHealth: 0, raiseTo: 0, convDate: "", lifeCover: 0, lifePremium: 0, lifeDeps: false, stateRate: 0, extraItemized: 0, age50: false, age55: false, gift: 0, checks: {}, payFreq: 26, healthPrem: 0, extraMo: 500, invRet: 7, goals: [], goalMs: {}, fq: {} }, w);
+      matchPct: 0, rothIra: 0, contract: false, no401k: false, ftSalary: 0, ftBonus: 0, ftK401Pct: 0, ftMatchPct: 0, ftHsa: 0, ctHealth: 0, ftHealth: 0, raiseTo: 0, convDate: "", lifeCover: 0, lifePremium: 0, lifeDeps: false, stateRate: 0, extraItemized: 0, age50: false, age55: false, gift: 0, checks: {}, payFreq: 26, healthPrem: 0, extraMo: 500, invRet: 7, goals: [], goalMs: {}, fq: {} }, w);
     W.checks = W.checks || {}; W.goals = W.goals || []; W.goalMs = W.goalMs || {}; W.fq = W.fq || {};
   }
   function saveW() { clearTimeout(saveT); saveT = setTimeout(function () { try { window.FavFIData.setWealth(W); } catch (e) {} }, 400); }
@@ -3406,7 +3406,7 @@ var FavFIEngine = (function () {
   function tog(label, sub, key) {
     return "<div class='fw-tog'><div><b>" + label + "</b><span>" + sub + "</span></div><button type='button' class='fv-sw' role='switch' aria-checked='" + (W[key] ? "true" : "false") + "' data-t='" + key + "' aria-label='" + label + "'><i></i></button></div>";
   }
-  function pForEngine(asEmployee) { var q = pForEngine0(); if (W.contract && !asEmployee) { q.k401Pre = 0; q.k401Roth = 0; q.hsa = 0; q.matchPct = 0; q.hsaEligible = false; } return q; }
+  function pForEngine(asEmployee) { var q = pForEngine0(); if (W.contract && !asEmployee) { q.k401Pre = 0; q.k401Roth = 0; q.hsa = 0; q.matchPct = 0; q.hsaEligible = false; } else if (W.no401k && !asEmployee) { q.k401Pre = 0; q.k401Roth = 0; q.matchPct = 0; } if (asEmployee) q.no401k = false; return q; }
   function pForEngine0() { return Object.assign({}, W, { salary: num(W.salary), bonus: num(W.bonus), k401Pre: num(W.k401Pre), k401Roth: num(W.k401Roth), hsa: num(W.hsa), rothIra: num(W.rothIra), matchPct: num(W.matchPct), stateRate: num(W.stateRate), extraItemized: num(W.extraItemized) }); }
 
   /* ---------- Next best action ---------- */
@@ -3419,6 +3419,7 @@ var FavFIEngine = (function () {
     if (top) return ["Best next step", top.title + ": about <b>" + fmt(top.saves) + "</b> less tax this year" + (top.add ? " for " + fmt(top.add) + " more saved." : ".")];
     if (W.lifeDeps && !num(W.lifeCover)) return ["Best next step", "Someone relies on your income and you have no life insurance listed. Look at term life in the Protect tab."];
     var ru = runway(d); if (ru && ru.months < 3) return ["Best next step", "Build your emergency fund toward three to six months of expenses. You have about <b>" + ru.months.toFixed(1) + " months</b> now."];
+    if (W.no401k) return ["Best next step", "Your 401(k) isn't open to you yet, so use the wait: build your emergency fund and put extra savings into a Roth IRA (up to the yearly limit). Set your 401(k) contribution the day you become eligible, and check whether your employer matches."];
     return ["You're in good shape", "Your main tax levers are in use. Keep an eye on the Calendar tab for year-end deadlines."];
   }
 
@@ -3435,8 +3436,8 @@ var FavFIEngine = (function () {
       field("Salary (per year)", "salary") + field("Bonus (per year)", "bonus") +
       field("State income tax rate", "stateRate", { prefix: false, suffix: "%" }) + "</div>" +
       "<p class='hint' style='margin:10px 0 0'>For the state rate, use your effective rate (0% if your state has no income tax, such as TX, FL, WA, NV or TN). Many states are between 3% and 6% at this income.</p>" +
-      "<h2 style='margin-top:20px'>What you save today</h2><div class='fw-grid'>" + field("Pre-tax 401(k) per year", "k401Pre") + field("Roth 401(k) per year", "k401Roth") + field("Employer match (% of pay)", "matchPct", { prefix: false, suffix: "%" }) + field("HSA per year", "hsa") + field("Health premium (monthly)", "healthPrem") + field("Roth IRA per year", "rothIra") + "</div>" +
-      tog("I'm a contractor now, converting to full-time", "Hides 401(k), match and HSA tips until you have an employer plan", "contract") + (W.contract ? "<div class='fw-grid' style='margin:10px 0'><div class='fw-f'><label for='fw-conv'>Expected full-time start date</label><div class='in'><input id='fw-conv' type='date' data-k='convDate' value='" + esc(W.convDate || "") + "'></div></div></div>" : "") + tog("My health plan is HSA-eligible", "A high-deductible plan that qualifies for an HSA", "hsaEligible") + (W.hsaEligible ? tog("Family coverage", "Family limit is higher than self-only", "hsaFamily") : "") +
+      "<h2 style='margin-top:20px'>What you save today</h2><div class='fw-grid'>" + (W.no401k ? "" : field("Pre-tax 401(k) per year", "k401Pre") + field("Roth 401(k) per year", "k401Roth") + field("Employer match (% of pay)", "matchPct", { prefix: false, suffix: "%" })) + field("HSA per year", "hsa") + field("Health premium (monthly)", "healthPrem") + field("Roth IRA per year", "rothIra") + "</div>" +
+      tog("I'm a contractor now, converting to full-time", "Hides 401(k), match and HSA tips until you have an employer plan", "contract") + (W.contract ? "<div class='fw-grid' style='margin:10px 0'><div class='fw-f'><label for='fw-conv'>Expected full-time start date</label><div class='in'><input id='fw-conv' type='date' data-k='convDate' value='" + esc(W.convDate || "") + "'></div></div></div>" : "") + tog("I can't contribute to a 401(k) yet", "Waiting period or not offered yet. Hides 401(k) and match tips and points you to other ways to save", "no401k") + tog("My health plan is HSA-eligible", "A high-deductible plan that qualifies for an HSA", "hsaEligible") + (W.hsaEligible ? tog("Family coverage", "Family limit is higher than self-only", "hsaFamily") : "") +
       tog("I'm 50 or older", "Adds the 401(k) catch-up", "age50") + (W.hsaEligible ? tog("I'm 55 or older", "Adds the HSA catch-up", "age55") : "") +
       "<div class='fw-grid' style='margin-top:12px'>" + field("Other itemized deductions (optional)", "extraItemized") + "</div><p class='hint' style='margin:8px 0 0'>Only fill this in if you itemize (for example mortgage interest plus state and local taxes). Most people at this income take the standard deduction.</p>" +
       "<h2 style='margin-top:20px'>If your pay changes</h2><p class='hint'>Optional. See what you would actually keep from a raise or new job.</p><div class='fw-grid'>" + field("New yearly salary", "raiseTo") + "</div>" + compareInputs() + "<div id='fw-salnote'></div></div>";
@@ -3886,7 +3887,7 @@ var FavFIEngine = (function () {
   }
   function planResults() {
     var d = data() || {}, debts = (d.creditCards || []).filter(function (c) { return +c.balance > 0; }), extra = num(W.extraMo), ret = num(W.invRet) || 7, p = pForEngine();
-    var gap = 0; if (!W.contract && num(W.matchPct) > 0) gap = Math.max(0, num(W.salary) * num(W.matchPct) / 100 - num(W.k401Pre) - num(W.k401Roth));
+    var gap = 0; if (!W.contract && !W.no401k && num(W.matchPct) > 0) gap = Math.max(0, num(W.salary) * num(W.matchPct) / 100 - num(W.k401Pre) - num(W.k401Roth));
     var out = "";
     if (gap > 0) out += "<div class='fw-verdict'><span class='v inv'>First</span><div><b>Capture your 401(k) match</b><small>You're leaving about " + fmt(gap) + " a year of free money on the table. Nothing below beats it.</small></div></div>";
     if (!debts.length) return out + "<p class='hint' style='margin:12px 0 0'>You have no card balances in FavFI, so extra money can go straight to investing and your goals.</p>";
